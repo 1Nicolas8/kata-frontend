@@ -218,7 +218,7 @@ describe('PaginaNuevoAssessment', () => {
       sembrar(borradorCompleto());
       const { http, aPaso3 } = crear();
       await aPaso3();
-      http.expectNone(URL);
+      expect(() => http.expectNone(URL)).not.toThrow();
     });
   });
 
