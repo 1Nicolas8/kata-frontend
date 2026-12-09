@@ -47,6 +47,20 @@ describe('rutas de la aplicación', () => {
     expect(inicio.el.textContent).toContain('Registrar candidato');
   });
 
+  it.each([
+    ['/administracion/assessments/nuevo', 'Crear assessment'],
+    ['/administracion/assessments/a1', 'Volver a assessments'],
+  ])('el administrador accede a %s y la ruta nuevo no se confunde con un identificador', async (ruta, texto) => {
+    const { url, el } = await navegar(ruta, Rol.Administrador);
+    expect(url()).toBe(ruta);
+    expect(el.textContent).toContain(texto);
+  });
+
+  it('el candidato no entra al detalle de assessments de administración', async () => {
+    const { url } = await navegar('/administracion/assessments/a1', Rol.Candidato);
+    expect(url()).toBe('/acceso-denegado');
+  });
+
   it('el candidato accede a presentación', async () => {
     const { url, el } = await navegar('/presentacion', Rol.Candidato);
     expect(url()).toBe('/presentacion');
