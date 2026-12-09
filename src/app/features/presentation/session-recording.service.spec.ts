@@ -179,7 +179,7 @@ describe('SessionRecordingService', () => {
       await arrancar();
       servicio.detener();
       await vi.advanceTimersByTimeAsync(60000);
-      http.expectNone(GRABACION);
+      expect(http.match(GRABACION)).toHaveLength(0);
     });
   });
 
@@ -346,7 +346,8 @@ describe('SessionRecordingService', () => {
       await nueva;
       const otra = servicio.iniciar('as-1');
       http.expectOne(CONFIGURACION).flush({ habilitada: false });
-      await otra;
+      await expect(otra).resolves.toBeUndefined();
+      expect(() => servicio.detener()).not.toThrow();
     });
 
     it('si la inicialización del SDK lanza un error, la evaluación continúa', async () => {
