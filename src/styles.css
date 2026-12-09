@@ -60,6 +60,12 @@ input {
   font: inherit;
 }
 
+/* Foco programático de encabezados (tabindex="-1"): sin anillo; los controles interactivos lo conservan. */
+:is(h1, h2, h3, h4)[tabindex='-1']:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-marino-700);
   outline-offset: 2px;

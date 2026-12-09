@@ -51,7 +51,8 @@ import { Icono, NombreIcono } from '../icono/icono';
     input:focus-visible { outline: 0; box-shadow: none; }
     input::placeholder { color: var(--color-texto-tenue); }
     .alternar { border: 0; background: transparent; color: inherit; cursor: pointer; padding: var(--espacio-1); border-radius: var(--radio-sm); }
-    .error { min-height: 1.25rem; margin-top: var(--espacio-1); color: var(--color-error); font-size: var(--texto-minimo); }
+    .error { margin-top: var(--espacio-1); color: var(--color-error); font-size: var(--texto-minimo); }
+    .error:empty { display: none; }
   `,
 })
 export class CampoTexto {

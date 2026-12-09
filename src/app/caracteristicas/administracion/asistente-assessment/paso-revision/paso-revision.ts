@@ -64,16 +64,16 @@ import { BorradorAssessment, BorradorPregunta, Problema, problemasDelBorrador, p
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-4); }
-    h2:focus { outline: 0; }
     h3 { margin-bottom: var(--espacio-2); }
-    .resumen { display: grid; gap: var(--espacio-2); margin: 0; padding: var(--espacio-4); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
+    .resumen { display: grid; gap: var(--espacio-2); margin: 0; padding: 0 0 var(--espacio-4); border-bottom: 1px solid var(--color-borde-suave); }
     .resumen div { display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
     .resumen dt { min-width: 130px; color: var(--color-texto-suave); }
     .resumen dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
     .preguntas { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
-    .preguntas li { display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-4); padding: var(--espacio-3) var(--espacio-4); background: var(--color-superficie); border-radius: var(--radio-md); box-shadow: var(--sombra-tarjeta); }
+    .preguntas li { display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-4); padding: var(--espacio-3) 0; border-bottom: 1px solid var(--color-borde-suave); }
+    .preguntas li:last-child { border-bottom: 0; }
     .titulo { font-weight: 600; }
-    .bloqueos { padding: var(--espacio-4) var(--espacio-5); border-radius: var(--radio-lg); background: var(--color-error-fondo); color: var(--color-error); }
+    .bloqueos { padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-md); background: var(--color-error-fondo); color: var(--color-error); }
     .problemas, .faltantes-servidor { display: grid; gap: var(--espacio-1); margin: 0; padding-left: var(--espacio-5); }
     .faltantes-servidor { color: var(--color-error); }
     .problema { padding: var(--espacio-1) 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }

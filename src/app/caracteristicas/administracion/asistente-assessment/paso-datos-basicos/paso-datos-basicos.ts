@@ -49,7 +49,6 @@ const ATAJOS_TIEMPO = [30, 45, 60, 90];
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-4); }
-    h2:focus { outline: 0; }
     form { display: grid; gap: var(--espacio-3); width: min(100%, 720px); }
     .atajos { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
     .atajo {
