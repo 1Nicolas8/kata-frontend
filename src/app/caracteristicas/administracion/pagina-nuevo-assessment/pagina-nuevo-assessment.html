@@ -1,0 +1,40 @@
+<h1>Crear assessment</h1>
+
+<form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+  <app-aviso [mensaje]="aviso()" />
+
+  <app-campo-texto
+    etiqueta="Nombre"
+    identificador="nombre"
+    autocompletar="off"
+    [control]="formulario.controls.nombre"
+    [error]="errores()['nombre'] ?? null"
+  />
+  <app-area-texto
+    etiqueta="Descripción"
+    identificador="descripcion"
+    [control]="formulario.controls.descripcion"
+    [error]="errores()['descripcion'] ?? null"
+  />
+  <app-campo-texto
+    etiqueta="Tiempo límite (minutos)"
+    identificador="tiempoLimiteMin"
+    autocompletar="off"
+    modoEntrada="numeric"
+    [control]="formulario.controls.tiempoLimiteMin"
+    [error]="errores()['tiempoLimiteMin'] ?? null"
+  />
+  <app-campo-texto
+    etiqueta="Cantidad de preguntas"
+    identificador="cantidadPreguntas"
+    autocompletar="off"
+    modoEntrada="numeric"
+    [control]="formulario.controls.cantidadPreguntas"
+    [error]="errores()['cantidadPreguntas'] ?? null"
+  />
+
+  <div class="acciones">
+    <app-boton tipo="submit" [cargando]="enviando()">Crear assessment</app-boton>
+    <a class="cancelar" routerLink="/administracion/assessments">Cancelar</a>
+  </div>
+</form>
