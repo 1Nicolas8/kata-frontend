@@ -99,6 +99,8 @@ export class SessionRecordingService {
         persistence: 'memory',
         person_profiles: 'identified_only',
         disable_session_recording: false,
+        // Sin este valor PostHog descarta los eventos de navegadores automatizados (Playwright, Cypress).
+        opt_out_useragent_filter: true,
         // El código del editor debe verse y esa pantalla no tiene campos sensibles.
         session_recording: { maskAllInputs: false },
         // Identificador opaco: nunca nombre, correo ni datos personales.

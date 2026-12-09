@@ -109,6 +109,13 @@ describe('SessionRecordingService', () => {
       expect(sdk.startSessionRecording).toHaveBeenCalled();
     });
 
+    it('no filtra navegadores automatizados, para que las pruebas de pantalla también se graben', async () => {
+      const { sdk, arrancar } = crear();
+      await arrancar();
+      const [, opciones] = sdk.init.mock.calls[0];
+      expect(opciones).toMatchObject({ opt_out_useragent_filter: true });
+    });
+
     it('identifica solo con el id de la asignación, sin datos personales', async () => {
       const { sdk, arrancar } = crear();
       await arrancar();
