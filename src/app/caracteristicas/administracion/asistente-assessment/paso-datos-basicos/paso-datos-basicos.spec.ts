@@ -1,0 +1,105 @@
+import { TestBed } from '@angular/core/testing';
+import { DatosBasicos } from '../borrador';
+import { PasoDatosBasicos } from './paso-datos-basicos';
+
+const vacios: DatosBasicos = { nombre: '', descripcion: '', tiempoLimiteMin: '' };
+
+function crear(datos: DatosBasicos = vacios, mostrarErrores = false) {
+  const f = TestBed.createComponent(PasoDatosBasicos);
+  f.componentRef.setInput('datos', datos);
+  f.componentRef.setInput('mostrarErrores', mostrarErrores);
+  f.detectChanges();
+  const el: HTMLElement = f.nativeElement;
+  const cambios: DatosBasicos[] = [];
+  f.componentInstance.cambio.subscribe((d) => cambios.push(d));
+  const escribir = (id: string, valor: string) => {
+    const campo = el.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input'));
+    f.detectChanges();
+  };
+  const errorDe = (id: string) => el.querySelector(`#${id}-error`)!.textContent!.trim();
+  const atajos = () => [...el.querySelectorAll<HTMLButtonElement>('button.atajo')];
+  return { f, el, cambios, escribir, errorDe, atajos };
+}
+
+describe('PasoDatosBasicos', () => {
+  it('muestra los campos con su etiqueta asociada', () => {
+    const { el } = crear();
+    expect(el.querySelector('label[for="nombre"]')!.textContent).toContain('Nombre');
+    expect(el.querySelector('label[for="descripcion"]')!.textContent).toContain('Descripción');
+    expect(el.querySelector('label[for="tiempoLimiteMin"]')!.textContent).toContain('Tiempo límite (minutos)');
+    expect(el.querySelector('h2')!.textContent).toContain('Datos básicos');
+  });
+
+  it('HU-R1-004 · Creación de assessment: cada cambio emite los datos actualizados', () => {
+    const { cambios, escribir } = crear();
+    escribir('nombre', 'Algoritmos');
+    escribir('descripcion', 'Lógica básica');
+    escribir('tiempoLimiteMin', '60');
+    expect(cambios.at(-1)).toEqual({ nombre: 'Algoritmos', descripcion: 'Lógica básica', tiempoLimiteMin: '60' });
+    expect(cambios).toHaveLength(3);
+  });
+
+  it('muestra los valores del borrador recibido', () => {
+    const { el } = crear({ nombre: 'N', descripcion: 'D', tiempoLimiteMin: '45' });
+    expect(el.querySelector<HTMLInputElement>('#nombre')!.value).toBe('N');
+    expect(el.querySelector<HTMLTextAreaElement>('#descripcion')!.value).toBe('D');
+    expect(el.querySelector<HTMLInputElement>('#tiempoLimiteMin')!.value).toBe('45');
+  });
+
+  it('si el borrador cambia desde fuera (descartar), los campos se actualizan sin emitir', () => {
+    const { f, el, cambios } = crear({ nombre: 'N', descripcion: 'D', tiempoLimiteMin: '45' });
+    f.componentRef.setInput('datos', vacios);
+    f.detectChanges();
+    expect(el.querySelector<HTMLInputElement>('#nombre')!.value).toBe('');
+    expect(cambios).toEqual([]);
+  });
+
+  it('HU-R1-004 · Campos obligatorios: sin intento de avanzar no se muestran errores de campos vacíos', () => {
+    const { errorDe } = crear();
+    expect(errorDe('nombre')).toBe('');
+    expect(errorDe('descripcion')).toBe('');
+    expect(errorDe('tiempoLimiteMin')).toBe('');
+  });
+
+  it('HU-R1-004 · Campos obligatorios: al intentar avanzar informa cada campo omitido', () => {
+    const { errorDe } = crear(vacios, true);
+    expect(errorDe('nombre')).toBe('Ingresa el nombre.');
+    expect(errorDe('descripcion')).toBe('Ingresa la descripción.');
+    expect(errorDe('tiempoLimiteMin')).toBe('Ingresa el tiempo límite en minutos.');
+  });
+
+  it('HU-R1-004 · Valores numéricos inválidos: el tiempo se valida en línea, de 1 a 600', () => {
+    const { escribir, errorDe, el } = crear();
+    escribir('tiempoLimiteMin', '0');
+    expect(errorDe('tiempoLimiteMin')).toBe('Ingresa un número entero entre 1 y 600.');
+    expect(el.querySelector('#tiempoLimiteMin')!.getAttribute('aria-invalid')).toBe('true');
+    escribir('tiempoLimiteMin', '601');
+    expect(errorDe('tiempoLimiteMin')).toBe('Ingresa un número entero entre 1 y 600.');
+    escribir('tiempoLimiteMin', '600');
+    expect(errorDe('tiempoLimiteMin')).toBe('');
+  });
+
+  it('un nombre de más de 150 caracteres se informa en línea', () => {
+    const { escribir, errorDe } = crear();
+    escribir('nombre', 'a'.repeat(151));
+    expect(errorDe('nombre')).toBe('El nombre no puede superar los 150 caracteres.');
+  });
+
+  it('ofrece atajos de 30, 45, 60 y 90 minutos que rellenan el campo numérico', () => {
+    const { el, cambios, atajos, f } = crear();
+    expect(atajos().map((b) => b.textContent!.trim())).toEqual(['30 min', '45 min', '60 min', '90 min']);
+    atajos()[1].click();
+    f.detectChanges();
+    expect(el.querySelector<HTMLInputElement>('#tiempoLimiteMin')!.value).toBe('45');
+    expect(cambios.at(-1)!.tiempoLimiteMin).toBe('45');
+  });
+
+  it('el atajo que coincide con el tiempo escrito aparece presionado', () => {
+    const { atajos, escribir } = crear({ nombre: '', descripcion: '', tiempoLimiteMin: '60' });
+    expect(atajos().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
+    escribir('tiempoLimiteMin', '90');
+    expect(atajos().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true']);
+  });
+});

@@ -20,12 +20,12 @@ function detalle(extra: Partial<DetalleAsignacion> = {}): DetalleAsignacion {
       {
         id: 'p1', orden: 1, titulo: 'Suma', descripcion: 'Suma dos números enteros.', puntaje: 10, estado: 'Sin responder', puntajeObtenido: 0,
         casosVisibles: [{ entrada: '2 3', salidaEsperada: '5' }],
-        lenguajes: [{ id: 3, nombre: 'Python' }, { id: 1, nombre: 'Java' }],
+        lenguajes: [{ id: 3, nombre: 'Python', plantillaCodigo: null }, { id: 1, nombre: 'Java', plantillaCodigo: null }],
       },
       {
         id: 'p2', orden: 2, titulo: 'Par', descripcion: 'Indica si es par.', puntaje: 10, estado: 'Respondida', puntajeObtenido: 7,
         casosVisibles: [{ entrada: '4', salidaEsperada: 'si' }],
-        lenguajes: [{ id: 2, nombre: 'JavaScript' }],
+        lenguajes: [{ id: 2, nombre: 'JavaScript', plantillaCodigo: null }],
       },
     ],
     ...extra,
@@ -164,6 +164,36 @@ describe('PaginaResolucion', () => {
       f.detectChanges();
       await estabilizar();
       expect(cargador.ultima.codigo).toBe('console.log("p2")');
+    });
+
+    it('Plantilla del administrador: presente, es el código inicial del lenguaje', async () => {
+      const datos = detalle();
+      datos.preguntas[0].lenguajes[0] = { id: 3, nombre: 'Python', plantillaCodigo: 'def suma(a, b):\n    pass\n' };
+      const { cargador } = await abrir(datos);
+      expect(cargador.ultima.codigo).toBe('def suma(a, b):\n    pass\n');
+    });
+
+    it('Plantilla del administrador: ausente (null), usa la plantilla genérica de respaldo', async () => {
+      const { cargador } = await abrir();
+      expect(cargador.ultima.codigo).toBe(plantillaInicial(3));
+    });
+
+    it('Plantilla del administrador: cambiar de pregunta o de lenguaje no pisa lo escrito por el candidato', async () => {
+      const datos = detalle();
+      datos.preguntas[0].lenguajes[0] = { id: 3, nombre: 'Python', plantillaCodigo: '# plantilla admin' };
+      const { el, f, cargador, estabilizar } = await abrir(datos);
+      cargador.ultima.escribir('# mi solución');
+      const selector = el.querySelector<HTMLSelectElement>('select#lenguaje')!;
+      selector.value = '1';
+      selector.dispatchEvent(new Event('change'));
+      f.detectChanges();
+      await estabilizar();
+      expect(cargador.ultima.codigo).toBe(plantillaInicial(1));
+      selector.value = '3';
+      selector.dispatchEvent(new Event('change'));
+      f.detectChanges();
+      await estabilizar();
+      expect(cargador.ultima.codigo).toBe('# mi solución');
     });
 
     it('conserva el código de cada lenguaje por separado', async () => {

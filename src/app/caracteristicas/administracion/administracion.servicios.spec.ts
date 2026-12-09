@@ -45,15 +45,27 @@ describe('servicios de administración', () => {
     expect(resultado).toEqual([assessment]);
   });
 
-  it('AssessmentsServicio.crear envía los datos del assessment', () => {
-    const solicitud = { nombre: 'Algoritmos', descripcion: 'd', tiempoLimiteMin: 60, cantidadPreguntas: 3 };
+  it('HU-R1-004 · Creación completa del assessment: envía datos básicos, preguntas, plantillas y casos en una sola petición', () => {
+    const solicitud = {
+      nombre: 'Algoritmos',
+      descripcion: 'd',
+      tiempoLimiteMin: 60,
+      preguntas: [
+        {
+          titulo: 't', descripcion: 'e', puntaje: 10,
+          lenguajes: [{ id: 1, plantillaCodigo: 'class Main {}' }, { id: 3 }],
+          casos: [{ entrada: '1', salidaEsperada: '2', esOculto: false }, { salidaEsperada: '3', esOculto: true }],
+        },
+      ],
+    };
+    const respuesta = { id: 'a1', nombre: 'Algoritmos', descripcion: 'd', tiempoLimiteMin: 60, cantidadPreguntas: 1, activo: true, preguntas: [{ id: 'p1', orden: 1 }] };
     let creado: unknown;
     TestBed.inject(AssessmentsServicio).crear(solicitud).subscribe((r) => (creado = r));
     const p = http.expectOne('/api/administracion/assessments');
     expect(p.request.method).toBe('POST');
     expect(p.request.body).toEqual(solicitud);
-    p.flush({ id: 'a1', ...solicitud, activo: true });
-    expect(creado).toEqual({ id: 'a1', ...solicitud, activo: true });
+    p.flush(respuesta, { status: 201, statusText: 'Created' });
+    expect(creado).toEqual(respuesta);
   });
 
   it('AssessmentsServicio.obtener devuelve el detalle', () => {
@@ -67,24 +79,6 @@ describe('servicios de administración', () => {
     expect(p.request.method).toBe('GET');
     p.flush(detalle);
     expect(resultado).toEqual(detalle);
-  });
-
-  it('AssessmentsServicio.agregarPregunta envía la pregunta al assessment', () => {
-    const solicitud = { titulo: 't', descripcion: 'd', puntaje: 10, lenguajes: [1, 3] };
-    TestBed.inject(AssessmentsServicio).agregarPregunta('a1', solicitud).subscribe();
-    const p = http.expectOne('/api/administracion/assessments/a1/preguntas');
-    expect(p.request.method).toBe('POST');
-    expect(p.request.body).toEqual(solicitud);
-    p.flush({});
-  });
-
-  it('AssessmentsServicio.agregarCasoPrueba envía el caso a la pregunta', () => {
-    const solicitud = { entrada: '1 2', salidaEsperada: '3', esOculto: true };
-    TestBed.inject(AssessmentsServicio).agregarCasoPrueba('p1', solicitud).subscribe();
-    const p = http.expectOne('/api/administracion/preguntas/p1/casos-prueba');
-    expect(p.request.method).toBe('POST');
-    expect(p.request.body).toEqual(solicitud);
-    p.flush({});
   });
 
   it('AssessmentsServicio.asignar envía los ids de candidatos', () => {

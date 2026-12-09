@@ -141,4 +141,19 @@ describe('traducirError', () => {
   ])('traduce el código %s sin mostrar el texto del servidor', (codigo, mensaje) => {
     expect(traducirError(http(409, { codigo, mensaje: 'texto crudo del servidor' })).mensaje).toBe(mensaje);
   });
+
+  it('creación de assessment: traduce los errores nuevos de pregunta, cantidad y plantilla', () => {
+    const mensaje = (codigo: string) => traducirError(http(400, { codigo, mensaje: 'crudo' })).mensaje;
+    expect(mensaje('CANTIDAD_PREGUNTAS_INCONSISTENTE')).toBe('La cantidad de preguntas no coincide con las preguntas enviadas.');
+    expect(mensaje('PLANTILLA_DEMASIADO_LARGA')).toBe('Una plantilla de código supera el máximo de 20000 caracteres.');
+    expect(mensaje('PLANTILLA_INVALIDA')).toBe('Una plantilla de código no es válida.');
+  });
+
+  it('pregunta incompleta: traduce el mensaje y conserva los faltantes', () => {
+    const r = traducirError(
+      http(400, { codigo: 'PREGUNTA_INCOMPLETA', mensaje: 'crudo', faltantes: ['La pregunta 2 no tiene casos ocultos.'] }),
+    );
+    expect(r.mensaje).toBe('Alguna pregunta está incompleta.');
+    expect(r.faltantes).toEqual(['La pregunta 2 no tiene casos ocultos.']);
+  });
 });
