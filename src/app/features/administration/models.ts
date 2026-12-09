@@ -64,15 +64,22 @@ export interface CandidatoEstado {
   activo: boolean;
 }
 
-export interface SolicitudEdicionAssessment {
+export interface SolicitudCasoEditable extends SolicitudCaso {
+  id?: string;
+}
+
+export interface SolicitudPreguntaEditable extends Omit<SolicitudPregunta, 'casos'> {
+  id?: string;
+  casos: SolicitudCasoEditable[];
+}
+
+/** Estado final del assessment; sin `preguntas` solo se actualizan los datos generales. */
+export interface SolicitudEdicionAssessmentCompleto {
   nombre: string;
   descripcion: string;
   tiempoLimiteMin: number;
-  cantidadPreguntas: number;
+  preguntas?: SolicitudPreguntaEditable[];
 }
-
-/** Datos de una pregunta sin sus casos de prueba, que se gestionan por separado. */
-export type SolicitudDatosPregunta = Omit<SolicitudPregunta, 'casos'>;
 
 export interface AssessmentCreado {
   id: string;
@@ -94,6 +101,7 @@ export interface CasoPrueba {
 
 export interface LenguajePregunta {
   id: number;
+  nombre: string;
   plantillaCodigo: string | null;
 }
 

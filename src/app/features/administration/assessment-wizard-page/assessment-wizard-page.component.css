@@ -2,6 +2,8 @@
 .paso { padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
 .recuperado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-md); background: var(--color-marino-50); color: var(--color-marino-800); }
 .recuperado p { margin: 0; font-weight: 600; }
+.tenue { margin: 0; color: var(--color-texto-suave); }
+.restriccion { margin: 0; padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-md); background: var(--color-marino-50); color: var(--color-marino-800); font-weight: 600; }
 .faltantes-servidor { margin: 0; color: var(--color-error); }
 .navegacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-4); }
 .botones { display: flex; gap: var(--espacio-3); }

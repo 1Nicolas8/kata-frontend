@@ -13,7 +13,7 @@
     <p>{{ assessment.descripcion }}</p>
     <dl class="datos">
       <div><dt>Tiempo límite</dt><dd>{{ assessment.tiempoLimiteMin }} min</dd></div>
-      <div><dt>Preguntas</dt><dd>{{ assessment.preguntas.length }} de {{ assessment.cantidadPreguntas }}</dd></div>
+      <div><dt>Preguntas</dt><dd>{{ assessment.preguntas.length }}</dd></div>
       <div><dt>Estado</dt><dd>{{ assessment.activo ? 'Activo' : 'Inactivo' }}</dd></div>
     </dl>
     <div class="gestion">
@@ -71,8 +71,12 @@
       (editar)="editarPregunta($event)"
       (eliminar)="preguntaPendiente.set($event)"
     />
-    @if (!assessment.tieneEnvios && assessment.preguntas.length < assessment.cantidadPreguntas) {
-      <a class="accion nueva-pregunta" [routerLink]="['/administracion/assessments', assessment.id, 'preguntas', 'nueva']">
+    @if (!assessment.tieneEnvios && assessment.preguntas.length < maximoPreguntas) {
+      <a
+        class="accion nueva-pregunta"
+        [routerLink]="['/administracion/assessments', assessment.id, 'editar']"
+        [queryParams]="{ paso: 'preguntas', pregunta: 'nueva' }"
+      >
         Agregar pregunta
       </a>
     }

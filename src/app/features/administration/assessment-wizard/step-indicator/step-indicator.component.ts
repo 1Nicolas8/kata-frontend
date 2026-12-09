@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   selector: 'app-step-indicator',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav aria-label="Progreso de la creación">
+    <nav [attr.aria-label]="etiqueta()">
       <ol>
         @for (nombre of pasos(); track $index) {
           <li [attr.aria-current]="$index + 1 === actual() ? 'step' : null" [class.hecho]="$index + 1 < actual()" [class.actual]="$index + 1 === actual()">
@@ -56,6 +56,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 })
 export class StepIndicatorComponent {
   readonly pasos = input.required<string[]>();
+  /** Nombre accesible de la navegación. */
+  readonly etiqueta = input('Progreso de la creación');
   /** Paso actual, empezando en 1. */
   readonly actual = input.required<number>();
   readonly ir = output<number>();

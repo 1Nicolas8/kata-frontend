@@ -3,6 +3,9 @@ import { BorradorAssessment, esBorradorVacio } from './draft';
 
 const CLAVE = 'kata.borrador-assessment';
 
+/** El borrador de creación usa `CLAVE`; el de edición de un assessment usa `CLAVE.<id>`, aparte. */
+const claveDe = (idAssessment?: string): string => (idAssessment === undefined ? CLAVE : `${CLAVE}.${idAssessment}`);
+
 const esTexto = (v: unknown): v is string => typeof v === 'string';
 
 function esCaso(v: unknown): boolean {
@@ -45,9 +48,9 @@ function esBorrador(v: unknown): v is BorradorAssessment {
 /** Conserva el borrador del asistente en sessionStorage; si el navegador lo impide, el asistente sigue funcionando en memoria. */
 @Injectable({ providedIn: 'root' })
 export class DraftStorage {
-  cargar(): BorradorAssessment | null {
+  cargar(idAssessment?: string): BorradorAssessment | null {
     try {
-      const crudo = sessionStorage.getItem(CLAVE);
+      const crudo = sessionStorage.getItem(claveDe(idAssessment));
       if (crudo === null) return null;
       const valor: unknown = JSON.parse(crudo);
       return esBorrador(valor) ? valor : null;
@@ -56,21 +59,21 @@ export class DraftStorage {
     }
   }
 
-  guardar(borrador: BorradorAssessment): void {
+  guardar(borrador: BorradorAssessment, idAssessment?: string): void {
     if (esBorradorVacio(borrador)) {
-      this.borrar();
+      this.borrar(idAssessment);
       return;
     }
     try {
-      sessionStorage.setItem(CLAVE, JSON.stringify(borrador));
+      sessionStorage.setItem(claveDe(idAssessment), JSON.stringify(borrador));
     } catch {
       /* sin almacenamiento disponible: el borrador solo vive en memoria */
     }
   }
 
-  borrar(): void {
+  borrar(idAssessment?: string): void {
     try {
-      sessionStorage.removeItem(CLAVE);
+      sessionStorage.removeItem(claveDe(idAssessment));
     } catch {
       /* sin almacenamiento disponible */
     }

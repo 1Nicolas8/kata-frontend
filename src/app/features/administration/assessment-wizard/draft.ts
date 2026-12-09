@@ -1,5 +1,14 @@
 import { esEnteroEnRango } from '../../../shared/utils/validations';
-import { SolicitudAssessment, SolicitudCaso, SolicitudLenguaje, SolicitudPregunta, nombreLenguaje } from '../models';
+import {
+  DetalleAssessment,
+  SolicitudAssessment,
+  SolicitudCaso,
+  SolicitudEdicionAssessmentCompleto,
+  SolicitudLenguaje,
+  SolicitudPregunta,
+  SolicitudPreguntaEditable,
+  nombreLenguaje,
+} from '../models';
 
 const LONGITUD_MAXIMA_NOMBRE = 150;
 const LONGITUD_MAXIMA_TITULO = 150;
@@ -10,6 +19,8 @@ export const MAXIMO_PREGUNTAS = 50;
 export const ATAJOS_TIEMPO: readonly number[] = [30, 45, 60, 90];
 
 export interface BorradorCaso {
+  /** Id del caso en el servidor; ausente en los casos nuevos. */
+  id?: string;
   clave: string;
   entrada: string;
   salidaEsperada: string;
@@ -17,6 +28,8 @@ export interface BorradorCaso {
 }
 
 export interface BorradorPregunta {
+  /** Id de la pregunta en el servidor; ausente en las preguntas nuevas. */
+  id?: string;
   clave: string;
   titulo: string;
   descripcion: string;
@@ -88,12 +101,6 @@ export function validarDatosBasicos(datos: DatosBasicos): Record<string, string>
   return errores;
 }
 
-/** Cantidad de preguntas del assessment al editarlo (en la creación se deduce de las preguntas). */
-export function validarCantidadPreguntas(valor: string): string | null {
-  if (valor.trim() === '') return 'Ingresa la cantidad de preguntas.';
-  return esEnteroEnRango(valor, 1, MAXIMO_PREGUNTAS) ? null : 'Ingresa un número entero entre 1 y 50.';
-}
-
 const tieneSalida = (caso: BorradorCaso): boolean => caso.salidaEsperada.trim() !== '';
 
 /** RN-002 y límites del contrato: todo lo que impide que la pregunta quede completa. */
@@ -131,11 +138,13 @@ export function faltantesDePregunta(pregunta: BorradorPregunta): Faltante[] {
   return faltantes;
 }
 
-export function problemasDelBorrador(borrador: BorradorAssessment): Problema[] {
+/** `incluirPreguntas` en falso deja solo los datos generales (assessment con envíos: las preguntas no se envían). */
+export function problemasDelBorrador(borrador: BorradorAssessment, incluirPreguntas = true): Problema[] {
   const problemas: Problema[] = [];
   for (const [campo, texto] of Object.entries(validarDatosBasicos(borrador))) {
     problemas.push({ texto, paso: 1, campo, clavePregunta: null });
   }
+  if (!incluirPreguntas) return problemas;
   if (borrador.preguntas.length === 0) {
     problemas.push({ texto: 'Agrega al menos una pregunta.', paso: 2, campo: 'agregar-pregunta', clavePregunta: null });
   }
@@ -188,6 +197,52 @@ export function aSolicitudPregunta(pregunta: BorradorPregunta): SolicitudPregunt
   };
 }
 
+/** Borrador del asistente a partir del detalle: las claves son los ids, así el mismo detalle da siempre el mismo borrador. */
+export function borradorDesdeDetalle(detalle: DetalleAssessment): BorradorAssessment {
+  return {
+    nombre: detalle.nombre,
+    descripcion: detalle.descripcion,
+    tiempoLimiteMin: String(detalle.tiempoLimiteMin),
+    preguntas: detalle.preguntas.map((p) => ({
+      id: p.id,
+      clave: p.id,
+      titulo: p.titulo,
+      descripcion: p.descripcion,
+      puntaje: String(p.puntaje),
+      lenguajes: p.lenguajes.map((l) => l.id),
+      plantillas: Object.fromEntries(p.lenguajes.filter((l) => l.plantillaCodigo !== null).map((l) => [l.id, l.plantillaCodigo as string])),
+      casos: p.casos.map((c) => ({ id: c.id, clave: c.id, entrada: c.entrada ?? '', salidaEsperada: c.salidaEsperada, esOculto: c.esOculto })),
+    })),
+  };
+}
+
+export function sonIguales(a: BorradorAssessment, b: BorradorAssessment): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Estado final del assessment; `conPreguntas` en falso (con envíos) envía solo los datos generales. */
+export function aSolicitudEdicion(borrador: BorradorAssessment, conPreguntas: boolean): SolicitudEdicionAssessmentCompleto {
+  const solicitud: SolicitudEdicionAssessmentCompleto = {
+    nombre: borrador.nombre.trim(),
+    descripcion: borrador.descripcion.trim(),
+    tiempoLimiteMin: Number(borrador.tiempoLimiteMin.trim()),
+  };
+  if (conPreguntas) solicitud.preguntas = borrador.preguntas.map(aSolicitudPreguntaEditable);
+  return solicitud;
+}
+
+function aSolicitudPreguntaEditable(pregunta: BorradorPregunta): SolicitudPreguntaEditable {
+  const { casos, ...datos } = aSolicitudPregunta(pregunta);
+  return {
+    ...(pregunta.id === undefined ? {} : { id: pregunta.id }),
+    ...datos,
+    casos: casos.map((caso, i) => {
+      const id = pregunta.casos[i].id;
+      return id === undefined ? caso : { id, ...caso };
+    }),
+  };
+}
+
 export function agregarPregunta(lista: BorradorPregunta[]): BorradorPregunta[] {
   return lista.length >= MAXIMO_PREGUNTAS ? lista : [...lista, crearPreguntaVacia()];
 }
@@ -196,12 +251,13 @@ export function duplicarPregunta(lista: BorradorPregunta[], clave: string): Borr
   const indice = lista.findIndex((p) => p.clave === clave);
   if (indice < 0 || lista.length >= MAXIMO_PREGUNTAS) return lista;
   const origen = lista[indice];
+  const { id: _idOrigen, ...sinId } = origen;
   const copia: BorradorPregunta = {
-    ...origen,
+    ...sinId,
     clave: nuevaClave(),
     lenguajes: [...origen.lenguajes],
     plantillas: { ...origen.plantillas },
-    casos: origen.casos.map((c) => ({ ...c, clave: nuevaClave() })),
+    casos: origen.casos.map(({ id: _idCaso, ...c }) => ({ ...c, clave: nuevaClave() })),
   };
   return [...lista.slice(0, indice + 1), copia, ...lista.slice(indice + 1)];
 }

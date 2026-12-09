@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { IconButtonComponent } from '../../../shared/icon-button/icon-button.component';
-import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../models';
+import { LenguajePregunta, Pregunta } from '../models';
 
 @Component({
   selector: 'app-preguntas-list',
@@ -58,7 +58,7 @@ import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../models
                 [attr.aria-expanded]="estaAbierta(pregunta, lenguaje)"
                 (click)="alternar(pregunta, lenguaje)"
               >
-                {{ nombre(lenguaje.id) }}
+                {{ lenguaje.nombre }}
               </button>
             }
           </div>
@@ -66,7 +66,7 @@ import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../models
             @if (lenguaje.plantillaCodigo !== null) {
               <pre class="plantilla">{{ lenguaje.plantillaCodigo }}</pre>
             } @else {
-              <p class="sin-plantilla">Sin plantilla definida: el candidato verá la plantilla genérica de {{ nombre(lenguaje.id) }}.</p>
+              <p class="sin-plantilla">Sin plantilla definida: el candidato verá la plantilla genérica de {{ lenguaje.nombre }}.</p>
             }
           }
         </div>
@@ -110,12 +110,9 @@ export class PreguntasListComponent {
   /** Plantilla abierta por pregunta: id de la pregunta -> id del lenguaje. */
   private readonly abiertas = signal<Record<string, number>>({});
 
-  protected nombre(idLenguaje: number): string {
-    return nombreLenguaje(idLenguaje);
-  }
-
   protected lenguajes(pregunta: Pregunta): string {
-    return LENGUAJES.filter((l) => pregunta.lenguajes.some((x) => x.id === l.id))
+    return [...pregunta.lenguajes]
+      .sort((a, b) => a.id - b.id)
       .map((l) => l.nombre)
       .join(', ');
   }

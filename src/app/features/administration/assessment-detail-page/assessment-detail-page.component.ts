@@ -9,6 +9,7 @@ import { AssessmentsService } from '../assessments.service';
 import { CandidatosService } from '../candidatos.service';
 import { PreguntasListComponent } from '../preguntas-list/preguntas-list.component';
 import { Candidato, DetalleAssessment, Pregunta } from '../models';
+import { MAXIMO_PREGUNTAS } from '../assessment-wizard/draft';
 import { CandidatosSelectorComponent } from '../candidatos-selector/candidatos-selector.component';
 
 interface EstadoAsignacion {
@@ -43,6 +44,7 @@ export class AssessmentDetailPageComponent {
   private readonly id = this.ruta.paramMap.get('id') ?? '';
   private pendienteDeFoco = this.ruta.fragment === 'asignacion';
 
+  protected readonly maximoPreguntas = MAXIMO_PREGUNTAS;
   protected readonly detalle = signal<DetalleAssessment | null>(null);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -107,7 +109,9 @@ export class AssessmentDetailPageComponent {
   }
 
   protected editarPregunta(pregunta: Pregunta): void {
-    void this.router.navigate(['/administracion/assessments', this.id, 'preguntas', pregunta.id, 'editar']);
+    void this.router.navigate(['/administracion/assessments', this.id, 'editar'], {
+      queryParams: { paso: 'preguntas', pregunta: pregunta.id },
+    });
   }
 
   protected confirmarEliminarPregunta(pregunta: Pregunta): void {

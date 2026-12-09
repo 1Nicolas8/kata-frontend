@@ -38,6 +38,7 @@ function estaTocada(p: BorradorPregunta): boolean {
           type="text"
           autocomplete="off"
           [value]="pregunta().titulo"
+          [disabled]="soloLectura()"
           [attr.aria-invalid]="errorDe('pregunta-titulo') ? 'true' : 'false'"
           aria-describedby="pregunta-titulo-error"
           (input)="editar('titulo', $event)"
@@ -47,7 +48,7 @@ function estaTocada(p: BorradorPregunta): boolean {
 
       <div class="campo">
         <label for="pregunta-descripcion">Enunciado</label>
-        <textarea id="pregunta-descripcion" rows="5" [value]="pregunta().descripcion" (input)="editar('descripcion', $event)"></textarea>
+        <textarea id="pregunta-descripcion" rows="5" [value]="pregunta().descripcion" [disabled]="soloLectura()" (input)="editar('descripcion', $event)"></textarea>
       </div>
 
       <div class="campo corto">
@@ -58,6 +59,7 @@ function estaTocada(p: BorradorPregunta): boolean {
           inputmode="numeric"
           autocomplete="off"
           [value]="pregunta().puntaje"
+          [disabled]="soloLectura()"
           [attr.aria-invalid]="errorDe('pregunta-puntaje') ? 'true' : 'false'"
           aria-describedby="pregunta-puntaje-error"
           (input)="editar('puntaje', $event)"
@@ -76,6 +78,7 @@ function estaTocada(p: BorradorPregunta): boolean {
               type="button"
               class="chip"
               [id]="'lenguaje-' + lenguaje.id"
+              [disabled]="soloLectura()"
               [attr.aria-pressed]="estaActivo(lenguaje.id)"
               (click)="alternarLenguaje(lenguaje.id)"
             >
@@ -116,12 +119,15 @@ function estaTocada(p: BorradorPregunta): boolean {
             spellcheck="false"
             [id]="'plantilla-' + idActivo"
             [value]="pregunta().plantillas[idActivo] ?? ''"
+            [disabled]="soloLectura()"
             [attr.aria-invalid]="errorDe('plantilla-' + idActivo) ? 'true' : 'false'"
             [attr.aria-describedby]="'plantilla-' + idActivo + '-error'"
             (input)="editarPlantilla(idActivo, $event)"
           ></textarea>
           <p class="error" [id]="'plantilla-' + idActivo + '-error'" aria-live="polite">{{ errorDe('plantilla-' + idActivo) }}</p>
-          <button type="button" class="restablecer" (click)="restablecer(idActivo)">Restablecer plantilla</button>
+          @if (!soloLectura()) {
+            <button type="button" class="restablecer" (click)="restablecer(idActivo)">Restablecer plantilla</button>
+          }
         </div>
       } @else {
         <p class="ayuda">Activa un lenguaje para definir su plantilla de código.</p>
@@ -131,7 +137,7 @@ function estaTocada(p: BorradorPregunta): boolean {
     <section class="seccion casos" aria-labelledby="titulo-casos">
       <h4 id="titulo-casos">Casos de prueba</h4>
       <p class="ayuda">Cada pregunta necesita al menos un caso visible y uno oculto. Los casos ocultos no se muestran al candidato.</p>
-      <app-casos-table [casos]="pregunta().casos" (cambio)="cambiarCasos($event)" />
+      <app-casos-table [casos]="pregunta().casos" [soloLectura]="soloLectura()" (cambio)="cambiarCasos($event)" />
     </section>
 
     @if (mostrarResumen()) {
@@ -149,6 +155,9 @@ function estaTocada(p: BorradorPregunta): boolean {
       border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); color: var(--color-texto);
     }
     .campo textarea, .plantillas textarea { resize: vertical; }
+    .campo input:disabled, .campo textarea:disabled, .plantillas textarea:disabled {
+      background: var(--color-fondo); color: var(--color-texto-suave); cursor: not-allowed; resize: none;
+    }
     .campo input { min-height: var(--alto-control); padding-top: 0; padding-bottom: 0; }
     .campo input:focus, .campo textarea:focus, .plantillas textarea:focus { outline: 0; border-color: var(--color-marino-700); box-shadow: var(--foco); }
     .campo input[aria-invalid='true'], .plantillas textarea[aria-invalid='true'] { border-color: var(--color-error); }
@@ -166,6 +175,7 @@ function estaTocada(p: BorradorPregunta): boolean {
       font-weight: 600; cursor: pointer;
     }
     .chip[aria-pressed='true'] { border-color: var(--color-marino-800); background: var(--color-marino-800); color: #fff; }
+    .chip:disabled { opacity: 0.6; cursor: not-allowed; }
     .chip:focus-visible { box-shadow: var(--foco); }
     .ayuda { margin: 0; color: var(--color-texto-suave); font-size: var(--texto-pequeno); }
     [role='tablist'] { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
@@ -191,6 +201,8 @@ export class PreguntaEditorComponent {
   readonly numero = input.required<number>();
   /** Se activa cuando el usuario ya intentó avanzar del paso: el recuadro de lo que falta se muestra aunque no se haya editado nada. */
   readonly intentoAvanzar = input(false);
+  /** Con envíos registrados la pregunta no se puede modificar: todo queda deshabilitado. */
+  readonly soloLectura = input(false);
   readonly cambio = output<BorradorPregunta>();
 
   protected readonly lenguajes = LENGUAJES;

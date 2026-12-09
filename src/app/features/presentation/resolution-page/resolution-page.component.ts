@@ -100,11 +100,15 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
               Finalizar assessment
             </app-button>
           </div>
-          @if (resultadoEjecucion(); as resultado) {
-            <app-execution-result [resultado]="resultado" />
-          }
-          @if (resultadoEnvio(); as resultado) {
-            <app-envio-result [resultado]="resultado" />
+          @if (resultadoEjecucion() !== null || resultadoEnvio() !== null) {
+            <div class="resultado" #regionResultado tabindex="-1" role="region" aria-label="Resultado">
+              @if (resultadoEjecucion(); as resultado) {
+                <app-execution-result [resultado]="resultado" />
+              }
+              @if (resultadoEnvio(); as resultado) {
+                <app-envio-result [resultado]="resultado" />
+              }
+            </div>
           }
         </section>
       </div>
@@ -137,6 +141,7 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
     .herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
     select { min-height: var(--alto-control); padding: 0 var(--espacio-3); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); background: var(--color-superficie); }
     .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
+    .resultado:focus { outline: 0; }
     .finalizar { margin-left: auto; }
     .sin-lenguajes { color: var(--color-texto-suave); }
     @media (min-width: 1024px) { .cuerpo { grid-template-columns: minmax(200px, 260px) 1fr; gap: var(--espacio-5); } .encabezado { position: static; padding-block: 0; } }
@@ -147,6 +152,7 @@ export class ResolutionPageComponent {
   private readonly servicio = inject(PresentationService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly regionResultado = viewChild<ElementRef<HTMLElement>>('regionResultado');
   private readonly botonFinalizar = viewChild('botonFinalizar', { read: ElementRef<HTMLElement> });
   private readonly idAsignacion = inject(ActivatedRoute).snapshot.paramMap.get('idAsignacion') ?? '';
 
@@ -225,6 +231,7 @@ export class ResolutionPageComponent {
         this.accion.set('ninguna');
         this.resultadoEnvio.set(null);
         this.resultadoEjecucion.set(resultado);
+        this.mostrarResultado();
         this.resincronizar(resultado.tiempoRestanteSegundos);
       },
       error: (e: unknown) => this.manejarError(e),
@@ -241,10 +248,25 @@ export class ResolutionPageComponent {
         this.resultadoEjecucion.set(null);
         this.resultadoEnvio.set(resultado);
         this.registrarEnvio(solicitud.idPregunta, resultado);
+        this.mostrarResultado();
         this.resincronizar(resultado.tiempoRestanteSegundos);
       },
       error: (e: unknown) => this.manejarError(e),
     });
+  }
+
+  /** Lleva la vista hasta el resultado y le da el foco, sin animación si el usuario prefiere menos movimiento. */
+  private mostrarResultado(): void {
+    afterNextRender(
+      () => {
+        const region = this.regionResultado()?.nativeElement;
+        if (region === undefined) return;
+        region.focus({ preventScroll: true });
+        const reducir = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+        region.scrollIntoView?.({ behavior: reducir ? 'auto' : 'smooth', block: 'start' });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** El cronómetro solo anticipa el fin del tiempo: se bloquea la pantalla y se confirma con el servidor. */

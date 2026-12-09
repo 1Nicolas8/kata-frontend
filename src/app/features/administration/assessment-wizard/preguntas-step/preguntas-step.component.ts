@@ -35,7 +35,7 @@ import { PreguntaEditorComponent } from '../pregunta-editor/pregunta-editor.comp
     <div class="cuerpo">
       <aside class="lateral" aria-label="Lista de preguntas">
         @if (preguntas().length === 0) {
-          <p class="vacio">Aún no hay preguntas. Agrega la primera para empezar.</p>
+          <p class="vacio">{{ soloLectura() ? 'Aún no hay preguntas.' : 'Aún no hay preguntas. Agrega la primera para empezar.' }}</p>
         }
         <ol class="lista">
           @for (pregunta of preguntas(); track pregunta.clave; let i = $index; let primera = $first; let ultima = $last) {
@@ -53,24 +53,28 @@ import { PreguntaEditorComponent } from '../pregunta-editor/pregunta-editor.comp
                   <span class="estado completa">Completa</span>
                 }
               </button>
+              @if (!soloLectura()) {
               <div class="acciones" role="group" aria-label="Acciones de la pregunta">
                 <app-icon-button icono="flechaArriba" [etiqueta]="'Subir pregunta ' + (i + 1)" [deshabilitado]="primera" (pulsar)="mover(pregunta, -1)" />
                 <app-icon-button icono="flechaAbajo" [etiqueta]="'Bajar pregunta ' + (i + 1)" [deshabilitado]="ultima" (pulsar)="mover(pregunta, 1)" />
                 <app-icon-button icono="duplicar" [etiqueta]="'Duplicar pregunta ' + (i + 1)" [deshabilitado]="llena()" (pulsar)="duplicar(pregunta)" />
                 <app-icon-button icono="papelera" [peligro]="true" [etiqueta]="'Eliminar pregunta ' + (i + 1)" (pulsar)="porEliminar.set(pregunta)" />
               </div>
+              }
             </li>
           }
         </ol>
-        <button type="button" id="agregar-pregunta" class="agregar" [disabled]="llena()" (click)="agregar()"><app-icon nombre="mas" />Agregar pregunta</button>
-        @if (llena()) {
+        @if (!soloLectura()) {
+          <button type="button" id="agregar-pregunta" class="agregar" [disabled]="llena()" (click)="agregar()"><app-icon nombre="mas" />Agregar pregunta</button>
+        }
+        @if (llena() && !soloLectura()) {
           <p class="vacio">Máximo {{ maximo }} preguntas por assessment.</p>
         }
       </aside>
 
       <section class="editor" aria-label="Editor de la pregunta seleccionada">
         @if (actual(); as pregunta) {
-          <app-pregunta-editor [pregunta]="pregunta" [numero]="numeroActual()" [intentoAvanzar]="intentoAvanzar()" (cambio)="reemplazar($event)" />
+          <app-pregunta-editor [pregunta]="pregunta" [numero]="numeroActual()" [intentoAvanzar]="intentoAvanzar()" [soloLectura]="soloLectura()" (cambio)="reemplazar($event)" />
         }
       </section>
     </div>
@@ -120,6 +124,8 @@ export class PreguntasStepComponent {
   readonly seleccionada = input<string | null>(null);
   /** Se activa cuando el usuario ya intentó avanzar del paso: el editor muestra de inmediato lo que falta. */
   readonly intentoAvanzar = input(false);
+  /** Con envíos registrados las preguntas solo se ven: sin agregar, duplicar, mover ni eliminar, y el editor deshabilitado. */
+  readonly soloLectura = input(false);
   readonly cambio = output<BorradorPregunta[]>();
   readonly seleccionar = output<string>();
 

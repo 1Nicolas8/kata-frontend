@@ -46,6 +46,8 @@ import { IconComponent, IconName } from '../icon/icon.component';
     }
     .caja:focus-within { border-color: var(--color-marino-700); box-shadow: var(--foco); }
     .caja.invalido { border-color: var(--color-error); }
+    .caja:has(input:disabled) { background: var(--color-fondo); color: var(--color-texto-suave); cursor: not-allowed; }
+    input:disabled { cursor: not-allowed; }
     input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; }
     /* El resaltado de foco lo dibuja la caja (:focus-within); el input interno no repite el contorno global. */
     input:focus-visible { outline: 0; box-shadow: none; }

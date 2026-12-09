@@ -13,10 +13,12 @@ import { BorradorCaso, crearCasoVacio } from '../draft';
       @if (casos().length === 0) {
         <div class="vacio">
           <p>Aún no hay casos de prueba. Agrega al menos un caso visible y uno oculto para que la pregunta quede completa.</p>
-          <div class="vacio-acciones">
-            <button type="button" class="agregar-visible" (click)="agregar(false)"><app-icon nombre="mas" />Caso visible</button>
-            <button type="button" class="agregar-oculto" (click)="agregar(true)"><app-icon nombre="mas" />Caso oculto</button>
-          </div>
+          @if (!soloLectura()) {
+            <div class="vacio-acciones">
+              <button type="button" class="agregar-visible" (click)="agregar(false)"><app-icon nombre="mas" />Caso visible</button>
+              <button type="button" class="agregar-oculto" (click)="agregar(true)"><app-icon nombre="mas" />Caso oculto</button>
+            </div>
+          }
         </div>
       } @else {
       <table>
@@ -26,7 +28,9 @@ import { BorradorCaso, crearCasoVacio } from '../draft';
             <th scope="col">Entrada</th>
             <th scope="col">Salida esperada</th>
             <th scope="col">Oculto</th>
-            <th scope="col">Acciones</th>
+            @if (!soloLectura()) {
+              <th scope="col">Acciones</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -37,6 +41,7 @@ import { BorradorCaso, crearCasoVacio } from '../draft';
                 <textarea
                   rows="2"
                   [id]="'caso-entrada-' + caso.clave"
+                  [disabled]="soloLectura()"
                   [attr.aria-label]="'Entrada del caso ' + (i + 1)"
                   [value]="caso.entrada"
                   (input)="editar(caso.clave, 'entrada', $event)"
@@ -47,6 +52,7 @@ import { BorradorCaso, crearCasoVacio } from '../draft';
                   rows="2"
                   aria-required="true"
                   [id]="'caso-salida-' + caso.clave"
+                  [disabled]="soloLectura()"
                   [attr.aria-label]="'Salida esperada del caso ' + (i + 1)"
                   [value]="caso.salidaEsperada"
                   (input)="editar(caso.clave, 'salidaEsperada', $event)"
@@ -58,20 +64,23 @@ import { BorradorCaso, crearCasoVacio } from '../draft';
                   role="switch"
                   [id]="'caso-oculto-' + caso.clave"
                   [checked]="caso.esOculto"
+                  [disabled]="soloLectura()"
                   (change)="alternarOculto(caso.clave)"
                 />
                 <label [for]="'caso-oculto-' + caso.clave">Oculto</label>
               </td>
-              <td>
-<app-icon-button icono="papelera" [peligro]="true" [etiqueta]="'Quitar caso ' + (i + 1)" (pulsar)="quitar(caso.clave)" />
-              </td>
+              @if (!soloLectura()) {
+                <td>
+                  <app-icon-button icono="papelera" [peligro]="true" [etiqueta]="'Quitar caso ' + (i + 1)" (pulsar)="quitar(caso.clave)" />
+                </td>
+              }
             </tr>
           }
         </tbody>
       </table>
       }
     </div>
-    @if (casos().length > 0) {
+    @if (casos().length > 0 && !soloLectura()) {
       <button type="button" class="agregar-caso" (click)="agregar(false)"><app-icon nombre="mas" />Agregar caso</button>
     }
   `,
@@ -88,6 +97,7 @@ import { BorradorCaso, crearCasoVacio } from '../draft';
       border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); background: var(--color-superficie);
       color: var(--color-texto); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--texto-pequeno);
     }
+    textarea:disabled { background: var(--color-fondo); color: var(--color-texto-suave); cursor: not-allowed; resize: none; }
     textarea:focus { outline: 0; border-color: var(--color-marino-700); box-shadow: var(--foco); }
     .oculto { white-space: nowrap; }
     .oculto input[role='switch'] {
@@ -100,6 +110,7 @@ import { BorradorCaso, crearCasoVacio } from '../draft';
     }
     .oculto input[role='switch']:checked { background: var(--color-marino-800); }
     .oculto input[role='switch']:checked::after { transform: translateX(1rem); }
+    .oculto input[role='switch']:disabled { opacity: 0.6; cursor: not-allowed; }
     .oculto input[role='switch']:focus-visible { box-shadow: var(--foco); }
     .oculto label { display: inline; margin: 0; vertical-align: middle; }
     .vacio { display: grid; justify-items: start; gap: var(--espacio-3); padding: var(--espacio-4); border: 2px dashed var(--color-borde); border-radius: var(--radio-md); }
@@ -122,6 +133,8 @@ import { BorradorCaso, crearCasoVacio } from '../draft';
 })
 export class CasosTableComponent {
   readonly casos = input.required<BorradorCaso[]>();
+  /** Con envíos registrados los casos no se pueden modificar: campos deshabilitados y sin agregar ni quitar. */
+  readonly soloLectura = input(false);
   readonly cambio = output<BorradorCaso[]>();
 
   private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

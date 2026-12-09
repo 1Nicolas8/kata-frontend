@@ -1,4 +1,9 @@
-<h1>Crear assessment</h1>
+<h1>{{ esEdicion() ? 'Editar assessment' : 'Crear assessment' }}</h1>
+
+@if (cargando()) {
+  <p role="status" class="tenue">Cargando…</p>
+}
+<app-alert-message [mensaje]="errorCarga()" />
 
 @if (creado(); as assessment) {
   <section class="confirmacion" aria-labelledby="titulo-confirmacion">
@@ -12,8 +17,17 @@
       <a class="secundario" routerLink="/administracion/assessments">Volver al listado</a>
     </div>
   </section>
-} @else {
-  <app-step-indicator [pasos]="nombresPasos" [actual]="paso()" (ir)="irAPaso($event)" />
+} @else if (listo()) {
+  <app-step-indicator
+    [pasos]="nombresPasos"
+    [actual]="paso()"
+    [etiqueta]="esEdicion() ? 'Progreso de la edición' : 'Progreso de la creación'"
+    (ir)="irAPaso($event)"
+  />
+
+  @if (tieneEnvios()) {
+    <p class="restriccion" role="status">Con envíos registrados solo puedes editar el nombre y la descripción.</p>
+  }
 
   @if (avisoRecuperado()) {
     <div class="recuperado" role="status">
@@ -36,13 +50,19 @@
   <div class="paso">
     @switch (paso()) {
       @case (1) {
-        <app-basic-data-step [datos]="borrador()" [mostrarErrores]="mostrarErroresPaso1()" (cambio)="cambiarDatos($event)" />
+        <app-basic-data-step
+          [datos]="borrador()"
+          [mostrarErrores]="mostrarErroresPaso1()"
+          [tiempoDeshabilitado]="tieneEnvios()"
+          (cambio)="cambiarDatos($event)"
+        />
       }
       @case (2) {
         <app-preguntas-step
           [preguntas]="borrador().preguntas"
           [seleccionada]="preguntaActiva()"
           [intentoAvanzar]="intentoAvanzarPaso2()"
+          [soloLectura]="tieneEnvios()"
           (cambio)="cambiarPreguntas($event)"
           (seleccionar)="preguntaActiva.set($event)"
         />
@@ -53,6 +73,8 @@
           [guardando]="guardando()"
           [errorServidor]="errorServidor()"
           [faltantesServidor]="faltantesServidor()"
+          [etiquetaGuardar]="esEdicion() ? 'Guardar cambios' : 'Guardar assessment'"
+          [soloDatosGenerales]="tieneEnvios()"
           (guardar)="guardar()"
           (ir)="irAProblema($event)"
         />
@@ -61,7 +83,7 @@
   </div>
 
   <div class="navegacion">
-    <a class="cancelar" routerLink="/administracion/assessments">Cancelar</a>
+    <a class="cancelar" [routerLink]="rutaCancelar()" (click)="cancelar()">Cancelar</a>
     <div class="botones">
       @if (paso() > 1) {
         <app-button variante="secundario" (click)="anterior()">Anterior</app-button>

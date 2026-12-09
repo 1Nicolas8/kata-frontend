@@ -56,7 +56,7 @@ import { BorradorAssessment, BorradorPregunta, Problema, problemasDelBorrador, p
     }
 
     <div class="guardado">
-      <app-button [cargando]="guardando()" [deshabilitado]="problemas().length > 0" (click)="alGuardar()">Guardar assessment</app-button>
+      <app-button [cargando]="guardando()" [deshabilitado]="problemas().length > 0" (click)="alGuardar()">{{ etiquetaGuardar() }}</app-button>
       @if (problemas().length > 0) {
         <p class="motivo" id="motivo-guardado" aria-live="polite">{{ motivo() }}</p>
       }
@@ -87,10 +87,13 @@ export class ReviewStepComponent {
   readonly guardando = input(false);
   readonly errorServidor = input<string | null>(null);
   readonly faltantesServidor = input<string[]>([]);
+  readonly etiquetaGuardar = input('Guardar assessment');
+  /** Con envíos registrados las preguntas no se envían: solo los datos generales pueden bloquear el guardado. */
+  readonly soloDatosGenerales = input(false);
   readonly guardar = output<void>();
   readonly ir = output<Problema>();
 
-  protected readonly problemas = computed(() => problemasDelBorrador(this.borrador()));
+  protected readonly problemas = computed(() => problemasDelBorrador(this.borrador(), !this.soloDatosGenerales()));
   protected readonly puntaje = computed(() => puntajeTotal(this.borrador()));
   protected readonly motivo = computed(() =>
     this.problemas().length === 1

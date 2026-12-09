@@ -6,8 +6,7 @@ import {
   DetalleAssessment,
   ResumenAssessment,
   SolicitudAssessment,
-  SolicitudDatosPregunta,
-  SolicitudEdicionAssessment,
+  SolicitudEdicionAssessmentCompleto,
 } from './models';
 
 const URL = '/api/administracion/assessments';
@@ -32,8 +31,8 @@ export class AssessmentsService {
     return this.http.post(`${URL}/${idAssessment}/asignaciones`, { idsCandidatos });
   }
 
-  editar(id: string, solicitud: SolicitudEdicionAssessment): Observable<unknown> {
-    return this.http.put(`${URL}/${id}`, solicitud);
+  editarCompleto(id: string, solicitud: SolicitudEdicionAssessmentCompleto): Observable<DetalleAssessment> {
+    return this.http.put<DetalleAssessment>(`${URL}/${id}/completo`, solicitud);
   }
 
   eliminar(id: string): Observable<unknown> {
@@ -42,9 +41,5 @@ export class AssessmentsService {
 
   cambiarEstado(id: string, activo: boolean): Observable<unknown> {
     return this.http.patch(`${URL}/${id}/estado`, { activo });
-  }
-
-  crearPregunta(idAssessment: string, datos: SolicitudDatosPregunta): Observable<{ id: string }> {
-    return this.http.post<{ id: string }>(`${URL}/${idAssessment}/preguntas`, datos);
   }
 }

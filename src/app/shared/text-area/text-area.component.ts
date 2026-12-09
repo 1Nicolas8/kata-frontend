@@ -27,6 +27,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
     }
     textarea:focus { outline: 0; border-color: var(--color-marino-700); box-shadow: var(--foco); }
     textarea.invalido { border-color: var(--color-error); }
+    textarea:disabled { background: var(--color-fondo); color: var(--color-texto-suave); cursor: not-allowed; resize: none; }
     .error { margin-top: var(--espacio-1); color: var(--color-error); font-size: var(--texto-minimo); }
     .error:empty { display: none; }
   `,

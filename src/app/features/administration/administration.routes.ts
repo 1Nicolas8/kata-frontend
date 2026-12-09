@@ -31,16 +31,6 @@ export const administrationRoutes: Routes = [
           import('./edit-assessment-page/edit-assessment-page.component').then((m) => m.EditAssessmentPageComponent),
       },
       {
-        path: 'assessments/:idAssessment/preguntas/nueva',
-        loadComponent: () =>
-          import('./question-edit-page/question-edit-page.component').then((m) => m.QuestionEditPageComponent),
-      },
-      {
-        path: 'assessments/:idAssessment/preguntas/:idPregunta/editar',
-        loadComponent: () =>
-          import('./question-edit-page/question-edit-page.component').then((m) => m.QuestionEditPageComponent),
-      },
-      {
         path: 'assessments/:id',
         loadComponent: () =>
           import('./assessment-detail-page/assessment-detail-page.component').then((m) => m.AssessmentDetailPageComponent),

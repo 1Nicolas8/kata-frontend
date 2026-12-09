@@ -37,7 +37,13 @@ import { ATAJOS_TIEMPO, DatosBasicos, validarDatosBasicos } from '../draft';
         />
         <div class="atajos" role="group" aria-label="Atajos de tiempo límite">
           @for (minutos of atajos; track minutos) {
-            <button type="button" class="atajo" [attr.aria-pressed]="esAtajoActivo(minutos)" (click)="usarAtajo(minutos)">
+            <button
+              type="button"
+              class="atajo"
+              [disabled]="tiempoDeshabilitado()"
+              [attr.aria-pressed]="esAtajoActivo(minutos)"
+              (click)="usarAtajo(minutos)"
+            >
               {{ minutos }} min
             </button>
           }
@@ -59,7 +65,8 @@ import { ATAJOS_TIEMPO, DatosBasicos, validarDatosBasicos } from '../draft';
       min-height: var(--alto-control); padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
       background: var(--color-superficie); color: var(--color-marino-800); font-weight: 600; cursor: pointer;
     }
-    .atajo:hover { background: var(--color-marino-50); }
+    .atajo:hover:not(:disabled) { background: var(--color-marino-50); }
+    .atajo:disabled { background: var(--color-fondo); border-color: var(--color-borde); color: var(--color-texto-suave); cursor: not-allowed; }
     .atajo[aria-pressed='true'] { background: var(--color-marino-800); color: #fff; }
   `,
 })
@@ -67,6 +74,8 @@ export class BasicDataStepComponent {
   readonly datos = input.required<DatosBasicos>();
   /** Se activa al intentar avanzar: hasta entonces solo se informan los valores ya escritos y erróneos. */
   readonly mostrarErrores = input(false);
+  /** Con envíos registrados el tiempo límite no puede cambiar: el campo y sus atajos se deshabilitan. */
+  readonly tiempoDeshabilitado = input(false);
   readonly cambio = output<DatosBasicos>();
 
   protected readonly atajos = ATAJOS_TIEMPO;
@@ -84,6 +93,11 @@ export class BasicDataStepComponent {
       const datos = { nombre, descripcion, tiempoLimiteMin };
       this.valores.set(datos);
       this.formulario.setValue(datos, { emitEvent: false });
+    });
+    effect(() => {
+      const control = this.formulario.controls.tiempoLimiteMin;
+      if (this.tiempoDeshabilitado()) control.disable({ emitEvent: false });
+      else control.enable({ emitEvent: false });
     });
     this.formulario.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       const actuales = this.formulario.getRawValue();
