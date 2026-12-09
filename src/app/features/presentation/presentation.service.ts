@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  ConfiguracionGrabacion,
   DetalleAsignacion,
   ListadoAsignaciones,
   ResultadoEjecucion,
@@ -12,6 +13,7 @@ import {
 } from './models';
 
 const URL = '/api/presentacion/asignaciones';
+const URL_CONFIGURACION_GRABACION = '/api/presentacion/configuracion-grabacion';
 
 @Injectable({ providedIn: 'root' })
 export class PresentationService {
@@ -22,8 +24,17 @@ export class PresentationService {
     return this.http.get<ListadoAsignaciones>(URL);
   }
 
+  /** Toda sesión se graba: el inicio exige que el candidato haya aceptado el aviso. */
   iniciar(idAsignacion: string): Observable<DetalleAsignacion> {
-    return this.http.post<DetalleAsignacion>(`${URL}/${idAsignacion}/iniciar`, null);
+    return this.http.post<DetalleAsignacion>(`${URL}/${idAsignacion}/iniciar`, { aceptaGrabacion: true });
+  }
+
+  obtenerConfiguracionGrabacion(): Observable<ConfiguracionGrabacion> {
+    return this.http.get<ConfiguracionGrabacion>(URL_CONFIGURACION_GRABACION);
+  }
+
+  guardarUrlGrabacion(idAsignacion: string, url: string): Observable<void> {
+    return this.http.put<void>(`${URL}/${idAsignacion}/grabacion`, { url });
   }
 
   obtenerDetalle(idAsignacion: string): Observable<DetalleAsignacion> {

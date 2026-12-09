@@ -49,6 +49,8 @@ export interface DetalleAsignacion {
   fechaInicio: string;
   tiempoRestanteSegundos: number;
   puntajeAcumulado: number;
+  /** Verdadero si el candidato aceptó el aviso de grabación al iniciar; permite reanudar la grabación al recargar. */
+  grabacionAceptada: boolean;
   preguntas: PreguntaPresentada[];
 }
 
@@ -122,4 +124,10 @@ export interface ResultadosAssessment {
   preguntasCorrectas: number;
   preguntasIncorrectas: number;
   preguntas: ResultadoPregunta[];
+}
+
+export interface ConfiguracionGrabacion {
+  habilitada: boolean;
+  host?: string;
+  token?: string;
 }

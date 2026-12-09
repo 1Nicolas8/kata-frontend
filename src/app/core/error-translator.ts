@@ -55,6 +55,8 @@ const MENSAJE_POR_CODIGO: Record<string, string> = {
   CANTIDAD_PREGUNTAS_INCONSISTENTE: 'La cantidad de preguntas no coincide con las preguntas enviadas.',
   PLANTILLA_DEMASIADO_LARGA: 'Una plantilla de código supera el máximo de 20000 caracteres.',
   PLANTILLA_INVALIDA: 'Una plantilla de código no es válida.',
+  GRABACION_NO_ACEPTADA: 'Debes aceptar el aviso de grabación para iniciar la evaluación.',
+  URL_GRABACION_INVALIDA: 'El enlace de la grabación no es válido.',
   ERROR_INTERNO: MENSAJE_GENERICO,
   ASSESSMENT_CON_ENVIOS:
     'El assessment tiene envíos registrados: no puede modificarse ni eliminarse. Puedes desactivarlo para conservar los resultados.',

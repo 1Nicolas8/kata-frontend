@@ -4,13 +4,14 @@ import { AlertMessageComponent } from '../../../shared/alert-message/alert-messa
 import { translateError } from '../../../core/error-translator';
 import { AsignacionesListComponent } from '../asignaciones-list/asignaciones-list.component';
 import { Asignacion } from '../models';
+import { RecordingNoticeComponent } from '../recording-notice/recording-notice.component';
 import { PresentationService } from '../presentation.service';
 
 const MENSAJE_SIN_ASIGNACIONES = 'No tienes evaluaciones asignadas.';
 
 @Component({
   selector: 'app-asignaciones-page',
-  imports: [AlertMessageComponent, AsignacionesListComponent],
+  imports: [AlertMessageComponent, AsignacionesListComponent, RecordingNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Mis evaluaciones</h1>
@@ -23,13 +24,16 @@ const MENSAJE_SIN_ASIGNACIONES = 'No tienes evaluaciones asignadas.';
         <app-asignaciones-list
           [asignaciones]="lista"
           [iniciando]="iniciando()"
-          (iniciar)="iniciar($event)"
+          (iniciar)="pedirAviso($event)"
           (continuar)="abrir($event)"
           (verResultados)="verResultados($event)"
         />
       } @else {
         <p class="vacio">{{ mensajeVacio() }}</p>
       }
+    }
+    @if (avisoParaId(); as id) {
+      <app-recording-notice [procesando]="iniciando() !== null" (aceptar)="iniciar(id)" (cancelar)="avisoParaId.set(null)" />
     }
   `,
   styles: `
@@ -46,10 +50,17 @@ export class AsignacionesPageComponent {
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly iniciando = signal<string | null>(null);
+  /** Asignación cuyo aviso de grabación está abierto; no se inicia hasta que el candidato lo acepta. */
+  protected readonly avisoParaId = signal<string | null>(null);
 
   constructor() {
     this.error.set(this.servicio.tomarAviso());
     this.cargar();
+  }
+
+  protected pedirAviso(id: string): void {
+    this.error.set(null);
+    this.avisoParaId.set(id);
   }
 
   protected iniciar(id: string): void {
@@ -58,10 +69,12 @@ export class AsignacionesPageComponent {
     this.servicio.iniciar(id).subscribe({
       next: () => {
         this.iniciando.set(null);
+        this.avisoParaId.set(null);
         void this.router.navigate(['/presentacion', id]);
       },
       error: (e: unknown) => {
         this.iniciando.set(null);
+        this.avisoParaId.set(null);
         this.error.set(translateError(e).mensaje);
         this.cargar();
       },

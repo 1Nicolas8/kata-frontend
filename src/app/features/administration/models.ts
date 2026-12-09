@@ -146,6 +146,12 @@ export interface LenguajeEnvio {
   nombre: string;
 }
 
+/** Aceptación del aviso de grabación y enlace de la grabación de la sesión; ambos nulos si no existen. */
+export interface GrabacionResultado {
+  aceptadaEn: string | null;
+  url: string | null;
+}
+
 export interface ResumenResultado {
   idAsignacion: string;
   candidato: { id: string; nombre: string; correo: string };
@@ -155,6 +161,7 @@ export interface ResumenResultado {
   puntajeMaximo: number;
   tiempoConsumidoSegundos: number;
   fechaFin: string | null;
+  grabacion: GrabacionResultado;
 }
 
 export interface PreguntaResultado {

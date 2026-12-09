@@ -30,6 +30,9 @@ import { ResumenResultado } from '../models';
             <td data-label="Assessment">{{ resultado.assessment.nombre }}</td>
             <td data-label="Estado">
               <span class="estado" [class.en-curso]="resultado.estado === 'En curso'">{{ resultado.estado }}</span>
+              @if (resultado.grabacion.url !== null) {
+                <span class="grabada">Grabada</span>
+              }
             </td>
             <td data-label="Puntaje">{{ resultado.puntajeObtenido }} / {{ resultado.puntajeMaximo }}</td>
             <td data-label="Tiempo">{{ duracion(resultado.tiempoConsumidoSegundos) }}</td>
@@ -55,6 +58,7 @@ import { ResumenResultado } from '../models';
     .tenue { color: var(--color-texto-suave); font-size: var(--texto-pequeno); }
     .estado { padding: 2px var(--espacio-3); border-radius: 999px; background: var(--color-exito-fondo); color: var(--color-exito); font-size: var(--texto-minimo); }
     .estado.en-curso { background: var(--color-borde-suave); color: var(--color-texto-suave); }
+    .grabada { margin-left: var(--espacio-2); color: var(--color-texto-suave); font-size: var(--texto-minimo); }
     /* Móvil (< 640px): cada fila es una tarjeta con la etiqueta de cada dato. */
     @media (max-width: 639px) {
       table, tbody, tr, td { display: block; }

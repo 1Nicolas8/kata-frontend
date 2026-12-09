@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AlertMessageComponent } from '../../../shared/alert-message/alert-message.component';
 import { IconButtonComponent } from '../../../shared/icon-button/icon-button.component';
+import { formatDate } from '../../../shared/utils/date';
 import { formatDuration } from '../../../shared/utils/duration';
+import { isHttpsUrl } from '../../../shared/utils/url';
 import { translateError } from '../../../core/error-translator';
 import { DetalleResultado, PreguntaResultado } from '../models';
 import { ResultadosService } from '../resultados.service';
@@ -26,6 +28,19 @@ import { ResultadosService } from '../resultados.service';
         <div><dt>Puntaje total</dt><dd>{{ resultado.puntajeObtenido }} / {{ resultado.puntajeMaximo }}</dd></div>
         <div><dt>Tiempo consumido</dt><dd>{{ duracion(resultado.tiempoConsumidoSegundos) }}</dd></div>
       </dl>
+      <section class="grabacion" aria-labelledby="titulo-grabacion">
+        <h2 id="titulo-grabacion">Grabación de la sesión</h2>
+        @if (resultado.grabacion.aceptadaEn === null) {
+          <p>Sin aceptación registrada</p>
+        } @else {
+          <p>Aviso aceptado el {{ fecha(resultado.grabacion.aceptadaEn) }}</p>
+        }
+        @if (resultado.grabacion.url !== null && esHttps(resultado.grabacion.url)) {
+          <a [href]="resultado.grabacion.url" target="_blank" rel="noopener noreferrer">Ver grabación</a>
+        } @else {
+          <p class="tenue">Grabación no disponible</p>
+        }
+      </section>
       <table>
         <thead>
           <tr>
@@ -69,6 +84,9 @@ import { ResultadosService } from '../resultados.service';
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-5); align-content: start; }
+    .grabacion { display: grid; gap: var(--espacio-2); padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
+    .grabacion h2 { font-size: var(--texto-subseccion); }
+    .grabacion a { color: var(--color-marino-800); font-weight: 600; }
     nav a { color: var(--color-marino-800); font-weight: 600; }
     nav, .tenue { color: var(--color-texto-suave); font-size: var(--texto-pequeno); }
     .encabezado { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--espacio-4); margin: 0; padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
@@ -102,6 +120,8 @@ export class ResultadoDetailPageComponent {
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly duracion = formatDuration;
+  protected readonly fecha = formatDate;
+  protected readonly esHttps = isHttpsUrl;
 
   constructor() {
     const raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

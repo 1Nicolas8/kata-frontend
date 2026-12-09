@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertMessageComponent } from '../../../shared/alert-message/alert-message.component';
 import { ButtonComponent } from '../../../shared/button/button.component';
@@ -10,6 +10,7 @@ import { DetalleAsignacion, ResultadoEjecucion, ResultadoEnvio } from '../models
 import { ResolutionPreguntasListComponent } from '../resolution-preguntas-list/resolution-preguntas-list.component';
 import { LENGUAJE_EDITOR_POR_ID, plantillaInicial } from '../plantillas';
 import { PresentationService } from '../presentation.service';
+import { SessionRecordingService } from '../session-recording.service';
 import { ExecutionResultComponent } from '../execution-result/execution-result.component';
 import { EnvioResultComponent } from '../envio-result/envio-result.component';
 
@@ -150,6 +151,7 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
 })
 export class ResolutionPageComponent {
   private readonly servicio = inject(PresentationService);
+  private readonly grabacion = inject(SessionRecordingService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly regionResultado = viewChild<ElementRef<HTMLElement>>('regionResultado');
@@ -190,6 +192,9 @@ export class ResolutionPageComponent {
   protected readonly puedeFinalizar = computed(() => !this.bloqueado() && !this.finalizando());
 
   constructor() {
+    // La grabación solo existe dentro de esta página: se detiene al salir de ella.
+    inject(DestroyRef).onDestroy(() => this.grabacion.detener());
+    effect(() => this.grabacion.establecerPreguntaActiva(this.pregunta()?.id ?? null));
     this.servicio.obtenerDetalle(this.idAsignacion).subscribe({
       next: (d) => {
         this.cargando.set(false);
@@ -272,6 +277,7 @@ export class ResolutionPageComponent {
   /** El cronómetro solo anticipa el fin del tiempo: se bloquea la pantalla y se confirma con el servidor. */
   protected alAgotarseElTiempo(): void {
     this.tiempoAgotado.set(true);
+    this.grabacion.detener();
     this.aviso.set(MENSAJE_TIEMPO_AGOTADO);
     this.sincronizar();
   }
@@ -325,7 +331,10 @@ export class ResolutionPageComponent {
   private pedirFinalizacion(confirmar: boolean): void {
     this.finalizando.set(true);
     this.servicio.finalizar(this.idAsignacion, confirmar).subscribe({
-      next: () => this.irAResultados(),
+      next: () => {
+        this.grabacion.detener();
+        this.irAResultados();
+      },
       error: (e: unknown) => {
         this.finalizando.set(false);
         const traducido = translateError(e);
@@ -383,6 +392,8 @@ export class ResolutionPageComponent {
   private recibirDetalle(detalle: DetalleAsignacion): void {
     this.detalle.set(detalle);
     this.concederTiempo(detalle.tiempoRestanteSegundos);
+    // Sin aceptación registrada (asignaciones anteriores) no se graba, pero la resolución no se bloquea.
+    if (detalle.grabacionAceptada && detalle.estado === 'En curso' && !this.tiempoAgotado()) void this.grabacion.iniciar(this.idAsignacion);
   }
 
   private concederTiempo(tiempoRestanteSegundos: number): void {
@@ -399,6 +410,7 @@ export class ResolutionPageComponent {
     this.aviso.set(traducido.mensaje);
     if (traducido.codigo === 'TIEMPO_AGOTADO') {
       this.tiempoAgotado.set(true);
+      this.grabacion.detener();
       this.sincronizar();
     }
   }
