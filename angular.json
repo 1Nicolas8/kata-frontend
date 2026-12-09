@@ -25,8 +25,17 @@
               }
             ],
             "styles": [
-              "src/styles.css"
-            ]
+              "src/styles.css",
+              {
+                "input": "src/estilos-monaco.css",
+                "bundleName": "monaco",
+                "inject": false
+              }
+            ],
+            "loader": {
+              ".ttf": "file",
+              ".css": "empty"
+            }
           },
           "configurations": {
             "production": {
@@ -65,7 +74,15 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageExclude": [
+              "src/app/compartido/editor-codigo/cargador-editor-monaco.ts",
+              "src/app/compartido/editor-codigo/monaco-carga.ts",
+              "src/app/compartido/editor-codigo/editor.worker.ts",
+              "src/**/*.doble.ts"
+            ]
+          }
         }
       }
     }

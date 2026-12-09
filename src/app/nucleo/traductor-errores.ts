@@ -33,6 +33,16 @@ const MENSAJE_POR_CODIGO: Record<string, string> = {
   PREGUNTA_NO_ENCONTRADA: 'La pregunta indicada no existe.',
   CANDIDATO_NO_ENCONTRADO: 'Alguno de los candidatos seleccionados no existe.',
   IDENTIFICADOR_INVALIDO: 'El identificador indicado no es válido.',
+  TIEMPO_AGOTADO: 'El tiempo del assessment terminó.',
+  LENGUAJE_NO_PERMITIDO_EN_PREGUNTA: 'El lenguaje seleccionado no está permitido para esta pregunta.',
+  CODIGO_VACIO: 'Debes escribir una solución antes de ejecutar o enviar.',
+  CODIGO_DEMASIADO_LARGO: 'El código supera el tamaño máximo permitido de 100000 caracteres.',
+  CUERPO_DEMASIADO_GRANDE: 'El código enviado es demasiado grande.',
+  ASSESSMENT_FINALIZADO: 'El assessment ya finalizó y no puede resolverse. Consulta tus resultados.',
+  ASSESSMENT_NO_INICIADO: 'El assessment aún no ha sido iniciado.',
+  ASIGNACION_NO_ENCONTRADA: 'La asignación indicada no existe.',
+  PREGUNTA_NO_ENCONTRADA_EN_ASIGNACION: 'La pregunta indicada no pertenece al assessment.',
+  PREGUNTA_SIN_CASOS: 'La pregunta no tiene casos de prueba disponibles.',
 };
 
 function esErrorApi(valor: unknown): valor is ErrorApi {
