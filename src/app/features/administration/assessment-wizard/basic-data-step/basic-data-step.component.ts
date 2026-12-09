@@ -3,9 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TextAreaComponent } from '../../../../shared/text-area/text-area.component';
 import { TextFieldComponent } from '../../../../shared/text-field/text-field.component';
-import { DatosBasicos, validarDatosBasicos } from '../draft';
-
-const ATAJOS_TIEMPO = [30, 45, 60, 90];
+import { ATAJOS_TIEMPO, DatosBasicos, validarDatosBasicos } from '../draft';
 
 /** Paso 1 del asistente: nombre, descripción y tiempo límite, con validación en línea. */
 @Component({
@@ -49,8 +47,14 @@ const ATAJOS_TIEMPO = [30, 45, 60, 90];
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-4); }
-    form { display: grid; gap: var(--espacio-3); width: min(100%, 720px); }
-    .atajos { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+    form { display: grid; gap: var(--espacio-3); width: 100%; }
+    .tiempo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--espacio-3) var(--espacio-4); }
+    .tiempo app-text-field { flex: 0 1 200px; min-width: 0; }
+    .atajos { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: calc(var(--espacio-2) + 1.75rem); }
+    @media (max-width: 639px) {
+      .tiempo app-text-field { flex-basis: 100%; }
+      .atajos { margin-top: 0; }
+    }
     .atajo {
       min-height: var(--alto-control); padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
       background: var(--color-superficie); color: var(--color-marino-800); font-weight: 600; cursor: pointer;

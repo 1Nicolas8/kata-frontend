@@ -4,6 +4,8 @@
   <p role="status" class="tenue">Cargando…</p>
 }
 <app-alert-message [mensaje]="error()" />
+<app-alert-message [mensaje]="errorGestion()" />
+<app-alert-message [mensaje]="exito()" tipo="info" />
 
 @if (detalle(); as assessment) {
   <header>
@@ -14,7 +16,22 @@
       <div><dt>Preguntas</dt><dd>{{ assessment.preguntas.length }} de {{ assessment.cantidadPreguntas }}</dd></div>
       <div><dt>Estado</dt><dd>{{ assessment.activo ? 'Activo' : 'Inactivo' }}</dd></div>
     </dl>
+    <div class="gestion">
+      <a class="accion" [routerLink]="['/administracion/assessments', assessment.id, 'editar']">Editar</a>
+      @if (assessment.activo) {
+        <button type="button" class="accion" (click)="pedir('desactivar')">Desactivar</button>
+      } @else {
+        <button type="button" class="accion" (click)="pedir('reactivar')">Reactivar</button>
+      }
+      <button type="button" class="accion peligro" (click)="pedir('eliminar')">Eliminar</button>
+    </div>
   </header>
+
+  @if (!assessment.activo) {
+    <p class="inactivo" role="status">
+      Este assessment está inactivo: no se puede asignar ni los candidatos lo ven. Los resultados se conservan.
+    </p>
+  }
 
   @if (assessment.faltantes.length > 0) {
     <section class="incompleto" aria-live="polite">
@@ -30,6 +47,7 @@
     <p class="completo" role="status">El assessment está completo y puede asignarse.</p>
   }
 
+  @if (assessment.activo) {
   <section class="tarjeta panel-asignacion" id="asignacion" #panelAsignacion tabindex="-1" aria-labelledby="titulo-asignacion">
     <h2 id="titulo-asignacion">Asignar a candidatos</h2>
     <app-alert-message [mensaje]="errorCandidatos()" />
@@ -43,9 +61,41 @@
     />
     <app-alert-message [mensaje]="asignacion().exito" tipo="info" />
   </section>
+  }
 
   <section aria-labelledby="titulo-preguntas">
     <h2 id="titulo-preguntas">Preguntas</h2>
-    <app-preguntas-list [preguntas]="assessment.preguntas" />
+    <app-preguntas-list
+      [preguntas]="assessment.preguntas"
+      [conEnvios]="assessment.tieneEnvios"
+      (editar)="editarPregunta($event)"
+      (eliminar)="preguntaPendiente.set($event)"
+    />
+    @if (!assessment.tieneEnvios && assessment.preguntas.length < assessment.cantidadPreguntas) {
+      <a class="accion nueva-pregunta" [routerLink]="['/administracion/assessments', assessment.id, 'preguntas', 'nueva']">
+        Agregar pregunta
+      </a>
+    }
   </section>
+
+  @if (accionPendiente(); as accion) {
+    <app-assessment-action-dialog
+      [accion]="accion"
+      [assessment]="assessment"
+      (eliminado)="alEliminar()"
+      (estadoCambiado)="alCambiarEstado()"
+      (cancelado)="accionPendiente.set(null)"
+      (fallo)="alFallar($event)"
+    />
+  }
+  @if (preguntaPendiente(); as pregunta) {
+    <app-confirm-dialog
+      [titulo]="'Eliminar la pregunta ' + pregunta.orden"
+      [mensaje]="'Se eliminará «' + pregunta.titulo + '» junto con sus casos de prueba. Esta acción no se puede deshacer.'"
+      textoConfirmar="Eliminar"
+      [procesando]="eliminandoPregunta()"
+      (confirmar)="confirmarEliminarPregunta(pregunta)"
+      (cancelar)="preguntaPendiente.set(null)"
+    />
+  }
 }

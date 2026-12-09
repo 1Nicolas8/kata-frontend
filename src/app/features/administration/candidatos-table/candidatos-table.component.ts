@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { IconButtonComponent } from '../../../shared/icon-button/icon-button.component';
 import { Candidato } from '../models';
-
-const formatoFecha = new Intl.DateTimeFormat('es', { dateStyle: 'medium' });
 
 @Component({
   selector: 'app-candidatos-table',
+  imports: [IconButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <table>
@@ -13,7 +13,8 @@ const formatoFecha = new Intl.DateTimeFormat('es', { dateStyle: 'medium' });
           <th scope="col">Nombre</th>
           <th scope="col">Correo electrónico</th>
           <th scope="col">Estado</th>
-          <th scope="col">Fecha de creación</th>
+          <th scope="col">Assessments asignados</th>
+          <th scope="col">Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -24,7 +25,15 @@ const formatoFecha = new Intl.DateTimeFormat('es', { dateStyle: 'medium' });
             <td data-label="Estado">
               <span class="estado" [class.inactivo]="!candidato.activo">{{ candidato.activo ? 'Activo' : 'Inactivo' }}</span>
             </td>
-            <td data-label="Fecha de creación">{{ fecha(candidato.fechaCreacion) }}</td>
+            <td data-label="Assessments asignados">{{ candidato.cantidadAssessmentsAsignados }}</td>
+            <td data-label="Acciones">
+              <app-icon-button
+                [icono]="candidato.activo ? 'desactivar' : 'reactivar'"
+                [etiqueta]="(candidato.activo ? 'Desactivar a ' : 'Reactivar a ') + candidato.nombre"
+                [peligro]="candidato.activo"
+                (pulsar)="cambiarEstado.emit(candidato)"
+              />
+            </td>
           </tr>
         }
       </tbody>
@@ -52,7 +61,5 @@ const formatoFecha = new Intl.DateTimeFormat('es', { dateStyle: 'medium' });
 })
 export class CandidatosTableComponent {
   readonly candidatos = input.required<Candidato[]>();
-  protected fecha(iso: string): string {
-    return formatoFecha.format(new Date(iso));
-  }
+  readonly cambiarEstado = output<Candidato>();
 }

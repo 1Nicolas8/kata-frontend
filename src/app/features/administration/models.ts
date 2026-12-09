@@ -4,6 +4,7 @@ export interface Candidato {
   correo: string;
   activo: boolean;
   fechaCreacion: string;
+  cantidadAssessmentsAsignados: number;
 }
 
 export interface SolicitudNuevoCandidato {
@@ -27,6 +28,7 @@ export interface ResumenAssessment {
   cantidadPreguntas: number;
   preguntasRegistradas: number;
   activo: boolean;
+  tieneEnvios: boolean;
 }
 
 export interface SolicitudCaso {
@@ -54,6 +56,23 @@ export interface SolicitudAssessment {
   tiempoLimiteMin: number;
   preguntas: SolicitudPregunta[];
 }
+
+export interface CandidatoEstado {
+  id: string;
+  nombre: string;
+  correo: string;
+  activo: boolean;
+}
+
+export interface SolicitudEdicionAssessment {
+  nombre: string;
+  descripcion: string;
+  tiempoLimiteMin: number;
+  cantidadPreguntas: number;
+}
+
+/** Datos de una pregunta sin sus casos de prueba, que se gestionan por separado. */
+export type SolicitudDatosPregunta = Omit<SolicitudPregunta, 'casos'>;
 
 export interface AssessmentCreado {
   id: string;
@@ -95,6 +114,7 @@ export interface DetalleAssessment {
   tiempoLimiteMin: number;
   cantidadPreguntas: number;
   activo: boolean;
+  tieneEnvios: boolean;
   preguntas: Pregunta[];
   asignados: string[];
   faltantes: string[];
@@ -109,4 +129,75 @@ export const LENGUAJES: readonly { id: number; nombre: string }[] = [
 
 export function nombreLenguaje(id: number): string {
   return LENGUAJES.find((l) => l.id === id)?.nombre ?? `Lenguaje ${id}`;
+}
+
+export type EstadoAsignacionResultado = 'En curso' | 'Finalizada';
+
+export interface LenguajeEnvio {
+  id: number;
+  nombre: string;
+}
+
+export interface ResumenResultado {
+  idAsignacion: string;
+  candidato: { id: string; nombre: string; correo: string };
+  assessment: { id: string; nombre: string };
+  estado: EstadoAsignacionResultado;
+  puntajeObtenido: number;
+  puntajeMaximo: number;
+  tiempoConsumidoSegundos: number;
+  fechaFin: string | null;
+}
+
+export interface PreguntaResultado {
+  id: string;
+  titulo: string;
+  orden: number;
+  puntajeMaximo: number;
+  lenguaje: LenguajeEnvio | null;
+  casosExitosos: number;
+  casosTotales: number;
+  puntajeObtenido: number;
+  cantidadEnvios: number;
+  sinEnvios: boolean;
+}
+
+export interface DetalleResultado extends ResumenResultado {
+  preguntas: PreguntaResultado[];
+}
+
+export interface ResumenEnvio {
+  id: string;
+  fechaEnvio: string;
+  lenguaje: LenguajeEnvio;
+  estado: string;
+  casosExitosos: number;
+  casosTotales: number;
+  puntajeObtenido: number;
+  esCalificado: boolean;
+}
+
+export interface CasoEnvio {
+  entrada: string | null;
+  salidaEsperada: string;
+  salidaObtenida: string | null;
+  exitoso: boolean;
+  error: string | null;
+  tiempoMs: number | null;
+  esOculto: boolean;
+}
+
+export interface DetalleEnvio {
+  id: string;
+  idAsignacion: string;
+  idPregunta: string;
+  codigoFuente: string;
+  lenguaje: LenguajeEnvio;
+  fechaEnvio: string;
+  estado: string;
+  salidaCompilacion: string | null;
+  casosExitosos: number;
+  casosTotales: number;
+  puntajeObtenido: number;
+  casos: CasoEnvio[];
 }

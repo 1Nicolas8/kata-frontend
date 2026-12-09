@@ -7,6 +7,7 @@ const LONGITUD_MAXIMA_PLANTILLA = 20000;
 const TIEMPO_MAXIMO_MIN = 600;
 const PUNTAJE_MAXIMO = 32767;
 export const MAXIMO_PREGUNTAS = 50;
+export const ATAJOS_TIEMPO: readonly number[] = [30, 45, 60, 90];
 
 export interface BorradorCaso {
   clave: string;
@@ -87,6 +88,12 @@ export function validarDatosBasicos(datos: DatosBasicos): Record<string, string>
   return errores;
 }
 
+/** Cantidad de preguntas del assessment al editarlo (en la creación se deduce de las preguntas). */
+export function validarCantidadPreguntas(valor: string): string | null {
+  if (valor.trim() === '') return 'Ingresa la cantidad de preguntas.';
+  return esEnteroEnRango(valor, 1, MAXIMO_PREGUNTAS) ? null : 'Ingresa un número entero entre 1 y 50.';
+}
+
 const tieneSalida = (caso: BorradorCaso): boolean => caso.salidaEsperada.trim() !== '';
 
 /** RN-002 y límites del contrato: todo lo que impide que la pregunta quede completa. */
@@ -162,7 +169,7 @@ export function aSolicitud(borrador: BorradorAssessment): SolicitudAssessment {
   };
 }
 
-function aSolicitudPregunta(pregunta: BorradorPregunta): SolicitudPregunta {
+export function aSolicitudPregunta(pregunta: BorradorPregunta): SolicitudPregunta {
   const lenguajes: SolicitudLenguaje[] = pregunta.lenguajes.map((id) => {
     const plantilla = pregunta.plantillas[id] ?? '';
     return plantilla.trim() === '' ? { id } : { id, plantillaCodigo: plantilla };

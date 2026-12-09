@@ -113,6 +113,7 @@ export class AdministrationLayoutComponent {
   protected readonly opciones: Opcion[] = [
     { ruta: '/administracion', nombre: 'Inicio', icono: 'inicio', exacta: true },
     { ruta: '/administracion/assessments', nombre: 'Assessments', icono: 'assessments', exacta: false },
+    { ruta: '/administracion/resultados', nombre: 'Resultados', icono: 'resultados', exacta: false },
     { ruta: '/administracion/candidatos', nombre: 'Candidatos', icono: 'candidatos', exacta: false },
   ];
 

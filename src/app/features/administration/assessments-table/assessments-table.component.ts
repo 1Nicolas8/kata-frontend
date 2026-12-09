@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconButtonComponent } from '../../../shared/icon-button/icon-button.component';
 import { ResumenAssessment } from '../models';
 
 @Component({
   selector: 'app-assessments-table',
-  imports: [RouterLink],
+  imports: [RouterLink, IconButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <table>
@@ -29,13 +30,27 @@ import { ResumenAssessment } from '../models';
             </td>
             <td data-label="Avance">{{ avance(assessment) }}</td>
             <td data-label="Acciones">
-              <a
-                class="asignar"
-                fragment="asignacion"
-                [routerLink]="['/administracion/assessments', assessment.id]"
-                [attr.aria-label]="'Asignar el assessment ' + assessment.nombre"
-                >Asignar</a
-              >
+              <div class="acciones">
+                <app-icon-button icono="ojo" [etiqueta]="'Ver detalle de ' + assessment.nombre" (pulsar)="ver.emit(assessment)" />
+                <app-icon-button
+                  icono="usuarioMas"
+                  [etiqueta]="assessment.activo ? 'Asignar ' + assessment.nombre : 'No se puede asignar: el assessment está inactivo'"
+                  [deshabilitado]="!assessment.activo"
+                  (pulsar)="asignar.emit(assessment)"
+                />
+                <app-icon-button icono="editar" [etiqueta]="'Editar ' + assessment.nombre" (pulsar)="editar.emit(assessment)" />
+                <app-icon-button
+                  [icono]="assessment.activo ? 'desactivar' : 'reactivar'"
+                  [etiqueta]="(assessment.activo ? 'Desactivar ' : 'Reactivar ') + assessment.nombre"
+                  (pulsar)="cambiarEstado.emit(assessment)"
+                />
+                <app-icon-button
+                  icono="papelera"
+                  [peligro]="true"
+                  [etiqueta]="'Eliminar ' + assessment.nombre"
+                  (pulsar)="eliminar.emit(assessment)"
+                />
+              </div>
             </td>
           </tr>
         }
@@ -48,8 +63,7 @@ import { ResumenAssessment } from '../models';
     th { color: var(--color-texto-suave); font-weight: 500; font-size: var(--texto-pequeno); }
     tbody tr:last-child td { border-bottom: 0; }
     a { color: var(--color-marino-800); font-weight: 600; }
-    .asignar { display: inline-flex; align-items: center; min-height: var(--alto-control-compacto); padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md); text-decoration: none; }
-    .asignar:hover { background: var(--color-marino-50); }
+    .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
     .estado { padding: 2px var(--espacio-3); border-radius: 999px; background: var(--color-exito-fondo); color: var(--color-exito); font-size: var(--texto-minimo); }
     .estado.inactivo { background: var(--color-borde-suave); color: var(--color-texto-suave); }
     /* Móvil (< 640px): cada fila es una tarjeta con la etiqueta de cada dato. */
@@ -67,6 +81,11 @@ import { ResumenAssessment } from '../models';
 })
 export class AssessmentsTableComponent {
   readonly assessments = input.required<ResumenAssessment[]>();
+  readonly ver = output<ResumenAssessment>();
+  readonly asignar = output<ResumenAssessment>();
+  readonly editar = output<ResumenAssessment>();
+  readonly cambiarEstado = output<ResumenAssessment>();
+  readonly eliminar = output<ResumenAssessment>();
 
   protected avance(assessment: ResumenAssessment): string {
     const faltan = assessment.cantidadPreguntas - assessment.preguntasRegistradas;

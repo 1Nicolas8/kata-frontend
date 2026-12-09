@@ -19,6 +19,10 @@ const MENSAJE_CAMPO_POR_CODIGO: Record<string, [string, string]> = {
   NOMBRE_INVALIDO: ['nombre', 'El nombre no puede superar los 150 caracteres.'],
   TITULO_INVALIDO: ['titulo', 'El título no puede superar los 150 caracteres.'],
   LENGUAJE_NO_PERMITIDO: ['lenguajes', 'Alguno de los lenguajes seleccionados no está soportado.'],
+  CANTIDAD_PREGUNTAS_INFERIOR_A_REGISTRADAS: [
+    'cantidadPreguntas',
+    'La cantidad de preguntas no puede ser menor que las preguntas ya registradas.',
+  ],
 };
 const MENSAJE_NUMERICO_POR_CAMPO: Record<string, string> = {
   tiempoLimiteMin: 'Ingresa un número entero entre 1 y 600.',
@@ -44,6 +48,7 @@ const MENSAJE_POR_CODIGO: Record<string, string> = {
   ASIGNACION_NO_ENCONTRADA: 'La asignación indicada no existe.',
   PREGUNTA_NO_ENCONTRADA_EN_ASIGNACION: 'La pregunta indicada no pertenece al assessment.',
   PREGUNTA_SIN_CASOS: 'La pregunta no tiene casos de prueba disponibles.',
+  ENVIO_NO_ENCONTRADO: 'El envío indicado no existe.',
   ASSESSMENT_NO_FINALIZADO: 'Los resultados solo están disponibles cuando el assessment ha finalizado.',
   CONFIRMACION_REQUERIDA: 'Tienes preguntas sin responder. Confirma para finalizar; obtendrán puntaje cero.',
   PREGUNTA_INCOMPLETA: 'Alguna pregunta está incompleta.',
@@ -51,6 +56,12 @@ const MENSAJE_POR_CODIGO: Record<string, string> = {
   PLANTILLA_DEMASIADO_LARGA: 'Una plantilla de código supera el máximo de 20000 caracteres.',
   PLANTILLA_INVALIDA: 'Una plantilla de código no es válida.',
   ERROR_INTERNO: MENSAJE_GENERICO,
+  ASSESSMENT_CON_ENVIOS:
+    'El assessment tiene envíos registrados: no puede modificarse ni eliminarse. Puedes desactivarlo para conservar los resultados.',
+  ASSESSMENT_INACTIVO: 'El assessment está inactivo y no puede asignarse.',
+  CASO_PRUEBA_NO_ENCONTRADO: 'El caso de prueba indicado no existe.',
+  CANTIDAD_PREGUNTAS_INFERIOR_A_REGISTRADAS: 'La cantidad de preguntas no puede ser menor que las preguntas ya registradas.',
+  CUENTA_INACTIVA: 'La cuenta está inactiva. Contacta al administrador.',
   ACCESO_DENEGADO: 'No tienes permiso para realizar esta acción.',
 };
 

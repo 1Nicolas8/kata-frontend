@@ -18,7 +18,13 @@ export type IconName =
   | 'papelera'
   | 'menu'
   | 'cerrar'
-  | 'check';
+  | 'check'
+  | 'editar'
+  | 'desactivar'
+  | 'reactivar'
+  | 'resultados'
+  | 'historial'
+  | 'codigo';
 
 const TRAZOS: Record<IconName, string[]> = {
   correo: ['M3 6h18v12H3z', 'M3 7l9 7 9-7'],
@@ -39,6 +45,12 @@ const TRAZOS: Record<IconName, string[]> = {
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   cerrar: ['M6 6l12 12', 'M18 6L6 18'],
   check: ['M5 12l5 5L20 7'],
+  editar: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'],
+  desactivar: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M5.6 5.6l12.8 12.8'],
+  reactivar: ['M7 4l13 8-13 8z'],
+  resultados: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'],
+  historial: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5', 'M12 7v5l3 2'],
+  codigo: ['M8 8l-5 4 5 4', 'M16 8l5 4-5 4', 'M14 5l-4 14'],
 };
 
 @Component({

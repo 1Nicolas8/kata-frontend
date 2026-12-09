@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { translateError } from './error-translator';
 import { SessionService } from './session.service';
 
 const CODIGOS_SESION_INVALIDA = ['SESION_EXPIRADA', 'TOKEN_INVALIDO'];
@@ -23,6 +24,14 @@ export const errorInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
           const mensaje = (error.error as { mensaje?: unknown }).mensaje;
           sesion.cerrar();
           if (typeof mensaje === 'string') sesion.avisar(mensaje);
+          void router.navigate(['/inicio-sesion']);
+        }
+      }
+      if (error instanceof HttpErrorResponse && error.status === 403 && sesion.estaAutenticado()) {
+        const traducido = translateError(error);
+        if (traducido.codigo === 'CUENTA_INACTIVA') {
+          sesion.cerrar();
+          sesion.avisar(traducido.mensaje);
           void router.navigate(['/inicio-sesion']);
         }
       }

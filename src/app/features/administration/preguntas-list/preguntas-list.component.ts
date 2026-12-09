@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { IconButtonComponent } from '../../../shared/icon-button/icon-button.component';
 import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../models';
 
 @Component({
   selector: 'app-preguntas-list',
+  imports: [IconButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (preguntas().length === 0) {
@@ -17,6 +19,16 @@ import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../models
           } @else {
             <span class="insignia completa">Completa</span>
           }
+          <div class="acciones">
+            <app-icon-button icono="editar" [etiqueta]="'Editar la pregunta ' + pregunta.orden" (pulsar)="editar.emit(pregunta)" />
+            <app-icon-button
+              icono="papelera"
+              [peligro]="true"
+              [etiqueta]="conEnvios() ? 'No se puede eliminar: el assessment tiene envíos registrados' : 'Eliminar la pregunta ' + pregunta.orden"
+              [deshabilitado]="conEnvios()"
+              (pulsar)="eliminar.emit(pregunta)"
+            />
+          </div>
         </header>
         <p>{{ pregunta.descripcion }}</p>
         <p class="meta">{{ pregunta.puntaje }} puntos · {{ lenguajes(pregunta) }}</p>
@@ -66,6 +78,7 @@ import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../models
     article { display: grid; gap: var(--espacio-3); padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-3); }
     p { margin: 0; }
+    .acciones { display: flex; gap: var(--espacio-2); margin-left: auto; }
     .vacio, .meta { color: var(--color-texto-suave); }
     .falta { color: var(--color-error); font-size: var(--texto-pequeno); }
     .insignia { padding: 2px var(--espacio-3); border-radius: 999px; background: var(--color-marino-50); color: var(--color-marino-800); font-size: var(--texto-minimo); white-space: nowrap; }
@@ -90,6 +103,10 @@ import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../models
 })
 export class PreguntasListComponent {
   readonly preguntas = input.required<Pregunta[]>();
+  /** Con envíos registrados no se puede eliminar ninguna pregunta. */
+  readonly conEnvios = input(false);
+  readonly editar = output<Pregunta>();
+  readonly eliminar = output<Pregunta>();
   /** Plantilla abierta por pregunta: id de la pregunta -> id del lenguaje. */
   private readonly abiertas = signal<Record<string, number>>({});
 
