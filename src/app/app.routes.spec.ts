@@ -1,0 +1,60 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from './app.routes';
+import { IdRol, Rol } from './nucleo/roles';
+import { SesionServicio } from './nucleo/sesion.servicio';
+
+async function navegar(url: string, rol: IdRol | null) {
+  sessionStorage.clear();
+  TestBed.configureTestingModule({
+    providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+  });
+  if (rol !== null) {
+    TestBed.inject(SesionServicio).iniciar({ token: 't', usuario: { id: '1', nombre: 'Ana Gómez', rol } });
+  }
+  const arnes = await RouterTestingHarness.create();
+  await arnes.navigateByUrl(url);
+  return { arnes, el: arnes.routeNativeElement as HTMLElement, url: () => TestBed.inject(Router).url };
+}
+
+describe('rutas de la aplicación', () => {
+  it.each(['/administracion', '/administracion/assessments', '/administracion/candidatos', '/presentacion'])(
+    'HU-R1-002 · Acceso posterior al cierre: %s sin sesión lleva al inicio de sesión',
+    async (ruta) => {
+      const { url, el } = await navegar(ruta, null);
+      expect(url()).toBe('/inicio-sesion');
+      expect(el.textContent).toContain('Iniciar sesión');
+    },
+  );
+
+  it('HU-R1-001 · Acceso no autorizado por rol: el candidato no entra a administración', async () => {
+    const { url, el } = await navegar('/administracion/candidatos', Rol.Candidato);
+    expect(url()).toBe('/acceso-denegado');
+    expect(el.textContent).toContain('No cuentas con permisos');
+  });
+
+  it('el administrador no entra a presentación', async () => {
+    const { url } = await navegar('/presentacion', Rol.Administrador);
+    expect(url()).toBe('/acceso-denegado');
+  });
+
+  it('el administrador accede a las páginas de administración', async () => {
+    const inicio = await navegar('/administracion/candidatos/nuevo', Rol.Administrador);
+    expect(inicio.url()).toBe('/administracion/candidatos/nuevo');
+    expect(inicio.el.textContent).toContain('Registrar candidato');
+  });
+
+  it('el candidato accede a presentación', async () => {
+    const { url, el } = await navegar('/presentacion', Rol.Candidato);
+    expect(url()).toBe('/presentacion');
+    expect(el.textContent).toContain('Ana Gómez');
+  });
+
+  it('una ruta desconocida lleva al inicio de sesión', async () => {
+    const { url } = await navegar('/no-existe', null);
+    expect(url()).toBe('/inicio-sesion');
+  });
+});
