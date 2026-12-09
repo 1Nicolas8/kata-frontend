@@ -1,0 +1,47 @@
+import { TestBed } from '@angular/core/testing';
+import { MenuUsuario } from './menu-usuario';
+
+function crear() {
+  const f = TestBed.createComponent(MenuUsuario);
+  f.componentRef.setInput('nombre', 'Juan Pérez');
+  f.detectChanges();
+  const el: HTMLElement = f.nativeElement;
+  return { f, el, disparador: () => el.querySelector<HTMLButtonElement>('button.disparador')! };
+}
+
+describe('MenuUsuario', () => {
+  it('muestra el nombre y las iniciales', () => {
+    const { el } = crear();
+    expect(el.textContent).toContain('Juan Pérez');
+    expect(el.querySelector('.avatar')!.textContent?.trim()).toBe('JP');
+  });
+
+  it('el menú está cerrado y se abre con el botón', () => {
+    const { f, el, disparador } = crear();
+    expect(el.querySelector('[role="menu"]')).toBeNull();
+    expect(disparador().getAttribute('aria-expanded')).toBe('false');
+    disparador().click();
+    f.detectChanges();
+    expect(el.querySelector('[role="menu"]')).not.toBeNull();
+    expect(disparador().getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('HU-R1-002 · Cierre de sesión emite el evento', () => {
+    const { f, el, disparador } = crear();
+    const emitido = vi.fn();
+    f.componentInstance.cerrarSesion.subscribe(emitido);
+    disparador().click();
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('[role="menuitem"]')!.click();
+    expect(emitido).toHaveBeenCalledOnce();
+  });
+
+  it('Escape cierra el menú', () => {
+    const { f, el, disparador } = crear();
+    disparador().click();
+    f.detectChanges();
+    el.querySelector('.menu-usuario')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    f.detectChanges();
+    expect(el.querySelector('[role="menu"]')).toBeNull();
+  });
+});

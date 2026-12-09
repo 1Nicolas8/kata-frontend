@@ -1,0 +1,68 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { FormControl } from '@angular/forms';
+import { CampoTexto } from './campo-texto';
+
+@Component({
+  imports: [CampoTexto],
+  template: `<app-campo-texto etiqueta="Contraseña" identificador="clave" [control]="control" [tipo]="tipo()" [error]="error()" icono="candado" placeholder="Ingresa tu contraseña" />`,
+})
+class Anfitrion {
+  control = new FormControl('', { nonNullable: true });
+  tipo = signal<'text' | 'email' | 'password'>('password');
+  error = signal<string | null>(null);
+}
+
+function crear() {
+  const f = TestBed.createComponent(Anfitrion);
+  f.detectChanges();
+  const el: HTMLElement = f.nativeElement;
+  return { f, el, entrada: () => el.querySelector('input')! };
+}
+
+describe('CampoTexto', () => {
+  it('asocia la etiqueta con el campo', () => {
+    const { el, entrada } = crear();
+    const etiqueta = el.querySelector('label')!;
+    expect(etiqueta.htmlFor).toBe('clave');
+    expect(entrada().id).toBe('clave');
+    expect(etiqueta.textContent).toContain('Contraseña');
+  });
+
+  it('refleja el valor en el control del formulario', () => {
+    const { f, entrada } = crear();
+    entrada().value = 'secreta';
+    entrada().dispatchEvent(new Event('input'));
+    expect(f.componentInstance.control.value).toBe('secreta');
+  });
+
+  it('muestra el error junto al campo y lo marca como inválido', () => {
+    const { f, el, entrada } = crear();
+    expect(entrada().getAttribute('aria-invalid')).toBe('false');
+    f.componentInstance.error.set('Este campo es obligatorio.');
+    f.changeDetectorRef.detectChanges();
+    const mensaje = el.querySelector('[aria-live]')!;
+    expect(mensaje.textContent).toContain('Este campo es obligatorio.');
+    expect(entrada().getAttribute('aria-invalid')).toBe('true');
+    expect(entrada().getAttribute('aria-describedby')).toBe(mensaje.id);
+  });
+
+  it('el botón del ojo alterna entre mostrar y ocultar la contraseña', () => {
+    const { f, el, entrada } = crear();
+    const boton = el.querySelector<HTMLButtonElement>('button.alternar')!;
+    expect(entrada().type).toBe('password');
+    expect(boton.getAttribute('aria-label')).toBe('Mostrar contraseña');
+    boton.click();
+    f.changeDetectorRef.detectChanges();
+    expect(entrada().type).toBe('text');
+    expect(boton.getAttribute('aria-label')).toBe('Ocultar contraseña');
+    expect(boton.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('no ofrece el botón del ojo en campos que no son contraseña', () => {
+    const { f, el } = crear();
+    f.componentInstance.tipo.set('email');
+    f.changeDetectorRef.detectChanges();
+    expect(el.querySelector('button.alternar')).toBeNull();
+  });
+});
