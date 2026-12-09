@@ -8,10 +8,25 @@ import { iniciales } from '../utilidades/texto';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="menu-usuario" (keydown.escape)="abierto.set(false)">
-      <button type="button" class="disparador" aria-haspopup="menu" [attr.aria-expanded]="abierto()" (click)="abierto.set(!abierto())">
+      <button
+        type="button"
+        class="disparador"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="abierto()"
+        [attr.aria-label]="compacto() ? 'Menú de usuario: ' + nombre() : null"
+        [attr.title]="compacto() ? nombre() : null"
+        (click)="abierto.set(!abierto())"
+      >
         <span class="avatar">{{ iniciales(nombre()) }}</span>
-        <span class="nombre">{{ nombre() }}</span>
-        <app-icono nombre="chevron" />
+        @if (!compacto()) {
+          <span class="datos-usuario">
+            <span class="nombre">{{ nombre() }}</span>
+            @if (rol(); as texto) {
+              <span class="rol">{{ texto }}</span>
+            }
+          </span>
+          <app-icono nombre="chevron" />
+        }
       </button>
       @if (abierto()) {
         <div class="opciones" role="menu" [class.hacia-arriba]="direccion() === 'arriba'" [class.hacia-abajo]="direccion() === 'abajo'">
@@ -31,7 +46,10 @@ import { iniciales } from '../utilidades/texto';
       display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
       background: var(--color-superficie); color: var(--color-marino-800); font-size: 0.8rem; font-weight: 700;
     }
-    .nombre { flex: 1; font-size: 0.9rem; }
+    .datos-usuario { display: grid; flex: 1; min-width: 0; }
+    .nombre { font-size: 0.9rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rol { font-size: 0.75rem; opacity: 0.75; }
+    .avatar { flex: none; }
     .opciones {
       position: absolute; left: 0; right: 0; z-index: 20; min-width: 11rem; padding: var(--espacio-1);
       background: var(--color-superficie); border-radius: var(--radio-md); box-shadow: var(--sombra-menu);
@@ -49,6 +67,9 @@ export class MenuUsuario {
   readonly nombre = input.required<string>();
   /** Hacia dónde se despliega el menú: «arriba» en la barra lateral (al pie) y «abajo» en un encabezado. */
   readonly direccion = input<'arriba' | 'abajo'>('arriba');
+  readonly rol = input<string | null>(null);
+  /** Reduce la tarjeta a solo el avatar (barra lateral comprimida). */
+  readonly compacto = input(false);
   readonly cerrarSesion = output<void>();
   protected readonly abierto = signal(false);
   protected readonly iniciales = iniciales;
