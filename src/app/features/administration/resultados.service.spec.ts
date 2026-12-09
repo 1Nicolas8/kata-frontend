@@ -34,8 +34,10 @@ describe('ResultadosService', () => {
 
   it('obtener consulta el detalle de la asignación', () => {
     const { servicio, http } = crear();
-    servicio.obtener('as1').subscribe();
-    http.expectOne(`${BASE}/resultados/as1`).flush({});
+    let detalle: unknown;
+    servicio.obtener('as1').subscribe((d) => (detalle = d));
+    http.expectOne(`${BASE}/resultados/as1`).flush({ idAsignacion: 'as1' });
+    expect(detalle).toEqual({ idAsignacion: 'as1' });
   });
 
   it('listarEnvios devuelve los envíos de la pregunta', () => {
@@ -48,7 +50,9 @@ describe('ResultadosService', () => {
 
   it('obtenerEnvio consulta el envío por su identificador', () => {
     const { servicio, http } = crear();
-    servicio.obtenerEnvio('e1').subscribe();
-    http.expectOne(`${BASE}/envios/e1`).flush({});
+    let envio: unknown;
+    servicio.obtenerEnvio('e1').subscribe((e) => (envio = e));
+    http.expectOne(`${BASE}/envios/e1`).flush({ id: 'e1' });
+    expect(envio).toEqual({ id: 'e1' });
   });
 });

@@ -64,4 +64,40 @@ describe('DraftStorage', () => {
     expect(almacen().cargar()).toBeNull();
     expect(() => almacen().borrar()).not.toThrow();
   });
+
+  describe('borrador de edición, aparte del de creación y con clave por assessment', () => {
+    const CLAVE_A1 = 'kata.borrador-assessment.a1';
+
+    it('HU-R2-001 · Edición de assessment: el borrador se guarda bajo la clave del assessment y no toca el de creación', () => {
+      almacen().guardar(conDatos());
+      const editado = { ...conDatos(), nombre: 'Editado' };
+      almacen().guardar(editado, 'a1');
+      expect(sessionStorage.getItem(CLAVE_A1)).not.toBeNull();
+      expect(almacen().cargar('a1')!.nombre).toBe('Editado');
+      expect(almacen().cargar()!.nombre).toBe('Algoritmos');
+      expect(almacen().cargar('a2')).toBeNull();
+    });
+
+    it('conserva los ids de preguntas y casos existentes', () => {
+      const b = conDatos();
+      b.preguntas[0] = { ...b.preguntas[0], id: 'p1', casos: [{ ...b.preguntas[0].casos[0], id: 'k1' }] };
+      almacen().guardar(b, 'a1');
+      expect(almacen().cargar('a1')!.preguntas[0].id).toBe('p1');
+      expect(almacen().cargar('a1')!.preguntas[0].casos[0].id).toBe('k1');
+    });
+
+    it('borrar con id elimina solo el borrador de edición de ese assessment', () => {
+      almacen().guardar(conDatos());
+      almacen().guardar(conDatos(), 'a1');
+      almacen().borrar('a1');
+      expect(almacen().cargar('a1')).toBeNull();
+      expect(almacen().cargar()).not.toBeNull();
+    });
+
+    it('un borrador de edición vacío tampoco se conserva', () => {
+      almacen().guardar(conDatos(), 'a1');
+      almacen().guardar({ ...BORRADOR_VACIO }, 'a1');
+      expect(sessionStorage.getItem(CLAVE_A1)).toBeNull();
+    });
+  });
 });

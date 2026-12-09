@@ -1,5 +1,7 @@
 import {
-  validarCantidadPreguntas,
+  aSolicitudEdicion,
+  borradorDesdeDetalle,
+  sonIguales,
   BorradorAssessment,
   BorradorPregunta,
   MAXIMO_PREGUNTAS,
@@ -16,6 +18,7 @@ import {
   puntajeTotal,
   validarDatosBasicos,
 } from './draft';
+import { DetalleAssessment } from '../models';
 
 const caso = (extra: Partial<ReturnType<typeof crearCasoVacio>> = {}) => ({ ...crearCasoVacio(), salidaEsperada: '5', ...extra });
 const preguntaCompleta = (extra: Partial<BorradorPregunta> = {}): BorradorPregunta => ({
@@ -262,19 +265,91 @@ describe('borrador · vacío', () => {
   });
 });
 
-describe('validarCantidadPreguntas', () => {
-  it.each([
-    ['', 'Ingresa la cantidad de preguntas.'],
-    ['0', 'Ingresa un número entero entre 1 y 50.'],
-    ['-2', 'Ingresa un número entero entre 1 y 50.'],
-    ['51', 'Ingresa un número entero entre 1 y 50.'],
-    ['2.5', 'Ingresa un número entero entre 1 y 50.'],
-  ])('HU-R2-001 · Validación de datos: «%s» se rechaza', (valor, mensaje) => {
-    expect(validarCantidadPreguntas(valor)).toBe(mensaje);
+const detalle = (extra: Partial<DetalleAssessment> = {}): DetalleAssessment => ({
+  id: 'a1',
+  nombre: 'Algoritmos',
+  descripcion: 'Lógica básica',
+  tiempoLimiteMin: 60,
+  cantidadPreguntas: 2,
+  activo: true,
+  tieneEnvios: false,
+  asignados: [],
+  faltantes: [],
+  preguntas: [
+    {
+      id: 'p1',
+      orden: 1,
+      titulo: 'Suma',
+      descripcion: 'Suma dos números',
+      puntaje: 10,
+      lenguajes: [
+        { id: 1, nombre: 'Java', plantillaCodigo: 'class Main {}' },
+        { id: 3, nombre: 'Python', plantillaCodigo: null },
+      ],
+      casos: [
+        { id: 'k1', orden: 1, entrada: '2 3', salidaEsperada: '5', esOculto: false },
+        { id: 'k2', orden: 2, entrada: '', salidaEsperada: '0', esOculto: true },
+      ],
+    },
+  ],
+  ...extra,
+});
+
+describe('borrador · edición de un assessment existente', () => {
+  it('HU-R2-001 · Edición de assessment: el detalle se convierte en el borrador del asistente conservando los ids de preguntas y casos', () => {
+    const b = borradorDesdeDetalle(detalle());
+    expect(b).toMatchObject({ nombre: 'Algoritmos', descripcion: 'Lógica básica', tiempoLimiteMin: '60' });
+    expect(b.preguntas).toHaveLength(1);
+    const [p] = b.preguntas;
+    expect(p).toMatchObject({ id: 'p1', clave: 'p1', titulo: 'Suma', puntaje: '10', lenguajes: [1, 3], plantillas: { 1: 'class Main {}' } });
+    expect(p.casos.map((c) => [c.id, c.clave, c.entrada, c.salidaEsperada, c.esOculto])).toEqual([
+      ['k1', 'k1', '2 3', '5', false],
+      ['k2', 'k2', '', '0', true],
+    ]);
+    expect(problemasDelBorrador(b)).toEqual([]);
   });
 
-  it('acepta un entero entre 1 y 50', () => {
-    expect(validarCantidadPreguntas('1')).toBeNull();
-    expect(validarCantidadPreguntas(' 50 ')).toBeNull();
+  it('el mismo detalle produce siempre el mismo borrador, de modo que sin cambios no hay nada que recuperar', () => {
+    expect(sonIguales(borradorDesdeDetalle(detalle()), borradorDesdeDetalle(detalle()))).toBe(true);
+    const cambiado = borradorDesdeDetalle(detalle());
+    cambiado.preguntas[0].titulo = 'Otro';
+    expect(sonIguales(borradorDesdeDetalle(detalle()), cambiado)).toBe(false);
+  });
+
+  it('HU-R2-001 · Edición de assessment: la solicitud lleva el id de cada pregunta y caso existente y omite el de los nuevos', () => {
+    const b = borradorDesdeDetalle(detalle());
+    b.preguntas = [...b.preguntas, { ...preguntaCompleta({ titulo: 'Resta' }) }];
+    b.preguntas[0].casos = [...b.preguntas[0].casos, caso({ entrada: '9', esOculto: true })];
+    const s = aSolicitudEdicion(b, true);
+    expect(s.nombre).toBe('Algoritmos');
+    expect(s.tiempoLimiteMin).toBe(60);
+    expect(s.preguntas).toHaveLength(2);
+    expect(s.preguntas![0].id).toBe('p1');
+    expect(s.preguntas![0].casos.map((c) => c.id)).toEqual(['k1', 'k2', undefined]);
+    expect(s.preguntas![0].casos[0]).toEqual({ id: 'k1', entrada: '2 3', salidaEsperada: '5', esOculto: false });
+    expect(s.preguntas![0].casos[1]).toEqual({ id: 'k2', salidaEsperada: '0', esOculto: true });
+    expect('id' in s.preguntas![1]).toBe(false);
+    expect(s.preguntas![0].lenguajes).toEqual([{ id: 1, plantillaCodigo: 'class Main {}' }, { id: 3 }]);
+  });
+
+  it('HU-R2-001 · Assessment con envíos: la solicitud no incluye las preguntas', () => {
+    const s = aSolicitudEdicion(borradorDesdeDetalle(detalle({ tieneEnvios: true })), false);
+    expect(s).toEqual({ nombre: 'Algoritmos', descripcion: 'Lógica básica', tiempoLimiteMin: 60 });
+    expect('preguntas' in s).toBe(false);
+  });
+
+  it('HU-R2-001 · Assessment con envíos: solo los datos generales pueden bloquear el guardado', () => {
+    const b = borradorDesdeDetalle(detalle());
+    b.preguntas = [];
+    b.nombre = '';
+    expect(problemasDelBorrador(b, false).map((p) => p.campo)).toEqual(['nombre']);
+  });
+
+  it('HU-R2-003 · Edición de preguntas: duplicar una pregunta existente crea una nueva, sin id propio ni en sus casos', () => {
+    const lista = borradorDesdeDetalle(detalle()).preguntas;
+    const copia = duplicarPregunta(lista, 'p1')[1];
+    expect(copia.id).toBeUndefined();
+    expect(copia.casos.every((c) => c.id === undefined)).toBe(true);
+    expect(copia.casos[0].salidaEsperada).toBe('5');
   });
 });

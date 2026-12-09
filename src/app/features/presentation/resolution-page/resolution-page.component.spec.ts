@@ -674,4 +674,61 @@ describe('ResolutionPageComponent', () => {
     expect(orden).toEqual(['1.', '2.', 'select', 'Ejecutar', 'Enviar', 'Finalizar']);
     expect([...el.querySelectorAll('[tabindex]')].every((e) => Number(e.getAttribute('tabindex')) <= 0)).toBe(true);
   });
+
+  describe('visibilidad del resultado', () => {
+    const desplazar = vi.fn();
+    beforeEach(() => {
+      desplazar.mockClear();
+      HTMLElement.prototype.scrollIntoView = desplazar;
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+      vi.restoreAllMocks();
+    });
+
+    it('HU-R1-011 · Ejecución: tras pulsar Ejecutar la vista se desplaza hasta el resultado y este recibe el foco', async () => {
+      const { f, el, http, cargador, boton, estabilizar } = await abrir();
+      cargador.ultima.escribir('print(5)');
+      boton('Ejecutar').click();
+      f.detectChanges();
+      http.expectOne(`${URL}/preguntas/p1/ejecutar`).flush({ compilacionExitosa: true, estado: 'Calificado', casos: [casoOk], tiempoRestanteSegundos: 3000 });
+      await estabilizar();
+      const region = el.querySelector<HTMLElement>('.resultado')!;
+      expect(region.contains(el.querySelector('app-execution-result'))).toBe(true);
+      expect(region.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(region);
+      expect(desplazar).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    });
+
+    it('HU-R1-012 · Envío: tras pulsar Enviar la vista se desplaza hasta el resultado y este recibe el foco', async () => {
+      const { f, el, http, cargador, boton, estabilizar } = await abrir();
+      cargador.ultima.escribir('print(5)');
+      boton('Enviar').click();
+      f.detectChanges();
+      http.expectOne(`${URL}/preguntas/p1/enviar`).flush(resultadoEnvio);
+      await estabilizar();
+      const region = el.querySelector<HTMLElement>('.resultado')!;
+      expect(region.contains(el.querySelector('app-envio-result'))).toBe(true);
+      expect(document.activeElement).toBe(region);
+      expect(desplazar).toHaveBeenCalledTimes(1);
+    });
+
+    it('con prefers-reduced-motion el desplazamiento es inmediato, sin animación', async () => {
+      vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: consulta.includes('prefers-reduced-motion') }));
+      const { f, http, cargador, boton, estabilizar } = await abrir();
+      cargador.ultima.escribir('print(5)');
+      boton('Ejecutar').click();
+      f.detectChanges();
+      http.expectOne(`${URL}/preguntas/p1/ejecutar`).flush({ compilacionExitosa: true, estado: 'Calificado', casos: [casoOk], tiempoRestanteSegundos: 3000 });
+      await estabilizar();
+      expect(desplazar).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
+      vi.unstubAllGlobals();
+    });
+
+    it('el foco programático en el resultado no dibuja anillo', async () => {
+      await abrir();
+      const css = [...document.querySelectorAll('style')].map((e) => e.textContent ?? '').join('\n');
+      expect(css).toMatch(/\.resultado[^{]*:focus[^{]*\{[^}]*outline:\s*0/);
+    });
+  });
 });

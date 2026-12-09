@@ -121,13 +121,20 @@ describe('servicios de administración · gestión (Release 2)', () => {
     expect(resultado).toEqual({ id: 'c1', nombre: 'Ana', correo: 'a@b.co', activo: false });
   });
 
-  it('HU-R2-001 · AssessmentsService.editar hace PUT con los cuatro datos', () => {
-    const solicitud = { nombre: 'n', descripcion: 'd', tiempoLimiteMin: 90, cantidadPreguntas: 3 };
-    TestBed.inject(AssessmentsService).editar('a1', solicitud).subscribe();
-    const p = http.expectOne('/api/administracion/assessments/a1');
+  it('HU-R2-001 · AssessmentsService.editarCompleto hace un único PUT a /completo con el estado final y devuelve el detalle', () => {
+    const solicitud = {
+      nombre: 'n',
+      descripcion: 'd',
+      tiempoLimiteMin: 90,
+      preguntas: [{ id: 'p1', titulo: 't', descripcion: 'd', puntaje: 10, lenguajes: [{ id: 1 }], casos: [{ id: 'k1', salidaEsperada: '2', esOculto: false }] }],
+    };
+    let detalle: unknown;
+    TestBed.inject(AssessmentsService).editarCompleto('a1', solicitud).subscribe((d) => (detalle = d));
+    const p = http.expectOne('/api/administracion/assessments/a1/completo');
     expect(p.request.method).toBe('PUT');
     expect(p.request.body).toEqual(solicitud);
-    p.flush({});
+    p.flush({ id: 'a1' });
+    expect(detalle).toEqual({ id: 'a1' });
   });
 
   it('HU-R2-002 · AssessmentsService.eliminar hace DELETE y cambiarEstado hace PATCH', () => {
@@ -143,35 +150,13 @@ describe('servicios de administración · gestión (Release 2)', () => {
     p.flush({});
   });
 
-  it('HU-R2-003 · AssessmentsService.crearPregunta hace POST de los datos de la pregunta', () => {
-    const datos = { titulo: 't', descripcion: 'd', puntaje: 10, lenguajes: [{ id: 1 }] };
-    TestBed.inject(AssessmentsService).crearPregunta('a1', datos).subscribe();
-    const p = http.expectOne('/api/administracion/assessments/a1/preguntas');
-    expect(p.request.method).toBe('POST');
-    expect(p.request.body).toEqual(datos);
-    p.flush({});
-  });
-
-  it('HU-R2-003 · PreguntasService edita y elimina preguntas y casos de prueba', () => {
+  it('HU-R2-003 · PreguntasService solo elimina preguntas con DELETE; editar es parte del PUT completo', () => {
     const servicio = TestBed.inject(PreguntasService);
-    const datos = { titulo: 't', descripcion: 'd', puntaje: 10, lenguajes: [{ id: 1 }] };
-    const caso = { entrada: '1', salidaEsperada: '2', esOculto: true };
-    const casos: [string, string, string, unknown?][] = [
-      ['PUT', '/api/administracion/preguntas/p1', 'editar', datos],
-      ['DELETE', '/api/administracion/preguntas/p1', 'eliminar'],
-      ['POST', '/api/administracion/preguntas/p1/casos-prueba', 'crearCaso', caso],
-      ['PUT', '/api/administracion/casos-prueba/k1', 'editarCaso', caso],
-      ['DELETE', '/api/administracion/casos-prueba/k1', 'eliminarCaso'],
-    ];
-    servicio.editar('p1', datos).subscribe();
     servicio.eliminar('p1').subscribe();
-    servicio.crearCaso('p1', caso).subscribe();
-    servicio.editarCaso('k1', caso).subscribe();
-    servicio.eliminarCaso('k1').subscribe();
-    for (const [metodo, url, , cuerpo] of casos) {
-      const p = http.expectOne((r) => r.method === metodo && r.url === url);
-      if (cuerpo !== undefined) expect(p.request.body).toEqual(cuerpo);
-      p.flush({});
-    }
+    const p = http.expectOne('/api/administracion/preguntas/p1');
+    expect(p.request.method).toBe('DELETE');
+    p.flush(null, { status: 204, statusText: 'No Content' });
+    expect(Object.getOwnPropertyNames(PreguntasService.prototype).sort()).toEqual(['constructor', 'eliminar']);
+    expect(Object.getOwnPropertyNames(AssessmentsService.prototype)).not.toContain('crearPregunta');
   });
 });

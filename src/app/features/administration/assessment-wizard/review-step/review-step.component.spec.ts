@@ -117,4 +117,25 @@ describe('ReviewStepComponent', () => {
     expect(el.querySelector('app-alert-message')!.textContent).toContain('Alguna pregunta está incompleta.');
     expect([...el.querySelectorAll('ul.faltantes-servidor li')].map((li) => li.textContent!.trim())).toEqual(['La pregunta 2 no tiene casos ocultos.']);
   });
+
+  it('HU-R2-001 · Edición de assessment: el botón de guardado puede decir «Guardar cambios»', () => {
+    const { el } = crear(completo(), { etiquetaGuardar: 'Guardar cambios' });
+    const botones = [...el.querySelectorAll<HTMLButtonElement>('button')].map((b) => b.textContent!.trim());
+    expect(botones).toContain('Guardar cambios');
+    expect(botones).not.toContain('Guardar assessment');
+  });
+
+  it('HU-R2-001 · Assessment con envíos: las preguntas incompletas no bloquean, solo los datos generales', () => {
+    const incompleto = { ...completo(), preguntas: [] };
+    const { el, guardar } = crear(incompleto, { soloDatosGenerales: true, etiquetaGuardar: 'Guardar cambios' });
+    expect(el.querySelector('.bloqueos')).toBeNull();
+    const boton = [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === 'Guardar cambios')!;
+    boton.click();
+    expect(guardar).toHaveLength(1);
+  });
+
+  it('HU-R2-001 · Assessment con envíos: un nombre inválido sigue bloqueando el guardado', () => {
+    const { el } = crear({ ...completo(), nombre: '' }, { soloDatosGenerales: true });
+    expect([...el.querySelectorAll('.problemas button')].map((b) => b.textContent!.trim())).toEqual(['Ingresa el nombre.']);
+  });
 });

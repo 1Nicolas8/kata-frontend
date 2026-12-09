@@ -4,7 +4,7 @@ import { PreguntasListComponent } from './preguntas-list.component';
 
 const caso = (id: string, esOculto: boolean) => ({ id, orden: 1, entrada: `in-${id}`, salidaEsperada: `out-${id}`, esOculto });
 const pregunta = (id: string, orden: number, casos: Pregunta['casos']): Pregunta => ({
-  id, orden, titulo: `Título ${orden}`, descripcion: `Descripción ${orden}`, puntaje: 10, lenguajes: [{ id: 1, plantillaCodigo: null }, { id: 3, plantillaCodigo: 'print(1)\n' }], casos,
+  id, orden, titulo: `Título ${orden}`, descripcion: `Descripción ${orden}`, puntaje: 10, lenguajes: [{ id: 1, nombre: 'Java', plantillaCodigo: null }, { id: 3, nombre: 'Python', plantillaCodigo: 'print(1)\n' }], casos,
 });
 
 function crear(preguntas: Pregunta[]) {
@@ -29,6 +29,14 @@ describe('PreguntasListComponent', () => {
     expect(tarjeta.textContent).toContain('Java');
     expect(tarjeta.textContent).toContain('Python');
     expect(tarjeta.textContent).not.toContain('JavaScript');
+  });
+
+  it('los nombres de lenguaje son los que trae el detalle del assessment', () => {
+    const p = pregunta('p1', 1, [caso('c1', false)]);
+    const { el } = crear([{ ...p, lenguajes: [{ id: 2, nombre: 'Node.js 22', plantillaCodigo: null }] }]);
+    const tarjeta = el.querySelector('article')!;
+    expect(tarjeta.querySelector('.meta')!.textContent).toContain('Node.js 22');
+    expect(tarjeta.querySelector('.ver-plantilla')!.textContent).toContain('Node.js 22');
   });
 
   it('HU-R1-006 · Caso de prueba oculto: el administrador ve sus datos marcados como ocultos', () => {

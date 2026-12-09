@@ -113,4 +113,47 @@ describe('BasicDataStepComponent', () => {
     expect(css).toMatch(/\.tiempo[^{]*\{[^}]*gap:/);
     expect(css).toMatch(/app-text-field[^{]*\{[^}]*200px/);
   });
+
+  describe('con envíos registrados', () => {
+    const datos: DatosBasicos = { nombre: 'Algoritmos', descripcion: 'Lógica', tiempoLimiteMin: '60' };
+
+    it('HU-R2-001 · Assessment con envíos: el tiempo límite y sus atajos quedan deshabilitados y se ven así; nombre y descripción siguen editables', () => {
+      const f = TestBed.createComponent(BasicDataStepComponent);
+      f.componentRef.setInput('datos', datos);
+      f.componentRef.setInput('tiempoDeshabilitado', true);
+      f.detectChanges();
+      const el: HTMLElement = f.nativeElement;
+      expect(el.querySelector<HTMLInputElement>('#tiempoLimiteMin')!.disabled).toBe(true);
+      expect(el.querySelector<HTMLInputElement>('#nombre')!.disabled).toBe(false);
+      expect(el.querySelector<HTMLTextAreaElement>('#descripcion')!.disabled).toBe(false);
+      const atajos = [...el.querySelectorAll<HTMLButtonElement>('button.atajo')];
+      expect(atajos.every((b) => b.disabled)).toBe(true);
+      expect(getComputedStyle(atajos[0]).cursor).toBe('not-allowed');
+    });
+
+    it('HU-R2-001 · Assessment con envíos: editar el nombre emite los datos con el tiempo original', () => {
+      const f = TestBed.createComponent(BasicDataStepComponent);
+      f.componentRef.setInput('datos', datos);
+      f.componentRef.setInput('tiempoDeshabilitado', true);
+      f.detectChanges();
+      const cambios: DatosBasicos[] = [];
+      f.componentInstance.cambio.subscribe((d) => cambios.push(d));
+      const campo = (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#nombre')!;
+      campo.value = 'Otro nombre';
+      campo.dispatchEvent(new Event('input'));
+      expect(cambios.at(-1)).toEqual({ nombre: 'Otro nombre', descripcion: 'Lógica', tiempoLimiteMin: '60' });
+    });
+
+    it('al quitar la restricción el tiempo vuelve a poder editarse', () => {
+      const f = TestBed.createComponent(BasicDataStepComponent);
+      f.componentRef.setInput('datos', datos);
+      f.componentRef.setInput('tiempoDeshabilitado', true);
+      f.detectChanges();
+      f.componentRef.setInput('tiempoDeshabilitado', false);
+      f.detectChanges();
+      const el: HTMLElement = f.nativeElement;
+      expect(el.querySelector<HTMLInputElement>('#tiempoLimiteMin')!.disabled).toBe(false);
+      expect([...el.querySelectorAll<HTMLButtonElement>('button.atajo')].every((b) => !b.disabled)).toBe(true);
+    });
+  });
 });

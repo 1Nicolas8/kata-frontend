@@ -249,7 +249,7 @@ describe('NewAssessmentPageComponent', () => {
       const { f, aPaso3, el, asentar, pasoActual } = crear();
       await aPaso3();
       // Por la interfaz los datos básicos inválidos no llegan al paso 3; se simula un borrador alterado.
-      f.componentInstance['irAProblema']({ texto: 'Ingresa el nombre.', paso: 1, campo: 'nombre', clavePregunta: null });
+      f.debugElement.children[0].componentInstance['irAProblema']({ texto: 'Ingresa el nombre.', paso: 1, campo: 'nombre', clavePregunta: null });
       await asentar();
       expect(pasoActual()).toBe('1');
       expect(document.activeElement).toBe(el.querySelector('#nombre'));

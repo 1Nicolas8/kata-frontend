@@ -101,6 +101,8 @@ describe('ResultadosListPageComponent', () => {
     f.detectChanges();
     elegir(f, el, '#filtro-candidato', '');
     http.expectOne((p) => !p.params.has('idCandidato') && p.params.get('idAssessment') === 'a1').flush({ resultados: [resultado] });
+    f.detectChanges();
+    expect(el.querySelectorAll('tbody tr')).toHaveLength(1);
   });
 
   it('HU-R2-006 · Sin resultados: indica que aún no hay resultados', () => {

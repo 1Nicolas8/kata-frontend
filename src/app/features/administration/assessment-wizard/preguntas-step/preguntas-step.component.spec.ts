@@ -271,4 +271,30 @@ describe('PreguntasStepComponent', () => {
       expect(document.activeElement).toBe(c.el.querySelector('#pregunta-puntaje'));
     });
   });
+
+  describe('solo lectura', () => {
+    function crearLectura() {
+      const f = TestBed.createComponent(PreguntasStepComponent);
+      f.componentRef.setInput('preguntas', [completa('A'), completa('B')]);
+      f.componentRef.setInput('soloLectura', true);
+      f.detectChanges();
+      return { f, el: f.nativeElement as HTMLElement };
+    }
+
+    it('HU-R2-003 · Assessment con envíos: no hay botones de agregar, duplicar, eliminar, subir ni bajar', () => {
+      const { el } = crearLectura();
+      expect(el.querySelector('#agregar-pregunta')).toBeNull();
+      expect(el.querySelector('.acciones')).toBeNull();
+      expect(el.querySelectorAll('button.seleccionar')).toHaveLength(2);
+    });
+
+    it('permite seguir seleccionando una pregunta para verla, y el editor está deshabilitado', () => {
+      const { f, el } = crearLectura();
+      const elegidas: string[] = [];
+      f.componentInstance.seleccionar.subscribe((c) => elegidas.push(c));
+      el.querySelectorAll<HTMLButtonElement>('button.seleccionar')[1].click();
+      expect(elegidas).toHaveLength(1);
+      expect(el.querySelector<HTMLInputElement>('#pregunta-titulo')!.disabled).toBe(true);
+    });
+  });
 });

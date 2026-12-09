@@ -32,4 +32,13 @@ describe('TextAreaComponent', () => {
     expect(el.querySelector('textarea')!.getAttribute('aria-invalid')).toBe('true');
     expect(el.querySelector('textarea')!.getAttribute('aria-describedby')).toBe('descripcion-error');
   });
+
+  it('HU-R2-001 · Assessment con envíos: un control deshabilitado se ve atenuado y con cursor no permitido', () => {
+    const { f, control, el } = crear();
+    control.disable();
+    f.detectChanges();
+    const area = el.querySelector('textarea')!;
+    expect(area.disabled).toBe(true);
+    expect(getComputedStyle(area).cursor).toBe('not-allowed');
+  });
 });

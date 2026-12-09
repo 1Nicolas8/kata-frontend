@@ -266,4 +266,35 @@ describe('PreguntaEditorComponent', () => {
       expect(document.activeElement).toBe(c.el.querySelector('#tabla-casos'));
     });
   });
+
+  describe('solo lectura', () => {
+    function crearLectura() {
+      const f = TestBed.createComponent(PreguntaEditorComponent);
+      f.componentRef.setInput('pregunta', completa());
+      f.componentRef.setInput('numero', 1);
+      f.componentRef.setInput('soloLectura', true);
+      f.detectChanges();
+      return { f, el: f.nativeElement as HTMLElement };
+    }
+
+    it('HU-R2-003 · Assessment con envíos: datos, lenguajes, plantilla y casos aparecen deshabilitados', () => {
+      const { el } = crearLectura();
+      for (const id of ['pregunta-titulo', 'pregunta-descripcion', 'pregunta-puntaje', 'plantilla-1']) {
+        const campo = el.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
+        expect(campo.disabled, id).toBe(true);
+        expect(getComputedStyle(campo).cursor, id).toBe('not-allowed');
+      }
+      expect([...el.querySelectorAll<HTMLButtonElement>('button.chip')].every((b) => b.disabled)).toBe(true);
+      expect(el.querySelector('button.restablecer')).toBeNull();
+      expect([...el.querySelectorAll<HTMLTextAreaElement>('app-casos-table textarea')].every((t) => t.disabled)).toBe(true);
+      expect(el.querySelector('button.agregar-caso')).toBeNull();
+    });
+
+    it('las pestañas de plantilla siguen disponibles para recorrer los lenguajes', () => {
+      const { el } = crearLectura();
+      const pestanas = [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+      expect(pestanas).toHaveLength(2);
+      expect(pestanas.every((p) => !p.disabled)).toBe(true);
+    });
+  });
 });

@@ -52,4 +52,13 @@ describe('StepIndicatorComponent', () => {
     expect(actual.getAttribute('aria-hidden')).toBe('true');
     expect(el.querySelectorAll('li .texto')).toHaveLength(3);
   });
+
+  it('el nombre accesible de la navegación puede indicar la edición', () => {
+    const f = TestBed.createComponent(StepIndicatorComponent);
+    f.componentRef.setInput('pasos', ['Datos básicos', 'Preguntas', 'Revisión y guardado']);
+    f.componentRef.setInput('actual', 1);
+    f.componentRef.setInput('etiqueta', 'Progreso de la edición');
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('nav')!.getAttribute('aria-label')).toBe('Progreso de la edición');
+  });
 });

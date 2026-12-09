@@ -145,4 +145,30 @@ describe('CasosTableComponent', () => {
     f.componentInstance.enfocar();
     expect(document.activeElement).toBe(el.querySelector('#tabla-casos'));
   });
+
+  describe('solo lectura', () => {
+    it('HU-R2-003 · Assessment con envíos: los casos se ven deshabilitados y sin acciones de agregar ni quitar', () => {
+      const f = TestBed.createComponent(CasosTableComponent);
+      f.componentRef.setInput('casos', [caso('a', { entrada: '1', salidaEsperada: '2' })]);
+      f.componentRef.setInput('soloLectura', true);
+      f.detectChanges();
+      const el: HTMLElement = f.nativeElement;
+      expect([...el.querySelectorAll<HTMLTextAreaElement>('textarea')].every((t) => t.disabled)).toBe(true);
+      expect(el.querySelector<HTMLInputElement>('input[role="switch"]')!.disabled).toBe(true);
+      expect(el.querySelector('button.agregar-caso')).toBeNull();
+      expect(el.querySelector('button[aria-label^="Quitar caso"]')).toBeNull();
+      expect(getComputedStyle(el.querySelector('textarea')!).cursor).toBe('not-allowed');
+    });
+
+    it('sin casos no ofrece agregar', () => {
+      const f = TestBed.createComponent(CasosTableComponent);
+      f.componentRef.setInput('casos', []);
+      f.componentRef.setInput('soloLectura', true);
+      f.detectChanges();
+      const el: HTMLElement = f.nativeElement;
+      expect(el.querySelector('button.agregar-visible')).toBeNull();
+      expect(el.querySelector('button.agregar-oculto')).toBeNull();
+      expect(el.textContent).toContain('Aún no hay casos de prueba.');
+    });
+  });
 });

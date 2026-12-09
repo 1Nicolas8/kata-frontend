@@ -9,10 +9,10 @@ const URL_CANDIDATOS = '/api/administracion/candidatos';
 
 const caso = (id: string, esOculto: boolean) => ({ id, orden: 1, entrada: '1 2', salidaEsperada: '3', esOculto });
 const pregunta = (id: string, orden: number, casos = [caso(`${id}-v`, false), caso(`${id}-o`, true)]) => ({
-  id, orden, titulo: `Pregunta ${orden}`, descripcion: 'd', puntaje: 10, lenguajes: [{ id: 1, plantillaCodigo: null }], casos,
+  id, orden, titulo: `Pregunta ${orden}`, descripcion: 'd', puntaje: 10, lenguajes: [{ id: 1, nombre: 'Java', plantillaCodigo: null }], casos,
 });
 const detalle = (cambios: Record<string, unknown> = {}) => ({
-  id: 'a1', nombre: 'Algoritmos', descripcion: 'Lógica básica', tiempoLimiteMin: 60, cantidadPreguntas: 2, activo: true, tieneEnvios: false,
+  id: 'a1', nombre: 'Algoritmos', descripcion: 'Lógica básica', tiempoLimiteMin: 60, cantidadPreguntas: 1, activo: true, tieneEnvios: false,
   preguntas: [pregunta('p1', 1)], asignados: ['c2'], faltantes: ['Faltan 1 preguntas por registrar.'], ...cambios,
 });
 const candidatos = {
@@ -55,7 +55,8 @@ describe('AssessmentDetailPageComponent', () => {
     expect(el.querySelector('h1')!.textContent).toContain('Algoritmos');
     expect(el.textContent).toContain('Lógica básica');
     expect(el.textContent).toContain('60 min');
-    expect(el.textContent).toContain('1 de 2');
+    const preguntasDato = [...el.querySelectorAll('dl.datos div')].find((d) => d.querySelector('dt')!.textContent === 'Preguntas')!;
+    expect(preguntasDato.querySelector('dd')!.textContent!.trim()).toBe('1');
     expect(el.querySelectorAll('app-preguntas-list article').length).toBe(1);
     expect(el.querySelector('a.volver')!.getAttribute('href')).toBe('/administracion/assessments');
   });
@@ -105,7 +106,7 @@ describe('AssessmentDetailPageComponent', () => {
 
   it('HU-R1-005 · Plantilla de código por lenguaje: el detalle permite ver la plantilla de cada lenguaje', () => {
     const { f, el } = crear(
-      detalle({ preguntas: [{ ...pregunta('p1', 1), lenguajes: [{ id: 3, plantillaCodigo: 'print(input())' }] }] }),
+      detalle({ preguntas: [{ ...pregunta('p1', 1), lenguajes: [{ id: 3, nombre: 'Python', plantillaCodigo: 'print(input())' }] }] }),
     );
     el.querySelector<HTMLButtonElement>('button.ver-plantilla')!.click();
     f.detectChanges();
@@ -267,10 +268,12 @@ describe('AssessmentDetailPageComponent', () => {
       expect(el.textContent).toContain('Assessment actualizado.');
     });
 
-    it('HU-R2-003 · Editar pregunta lleva a su pantalla de edición', () => {
+    it('HU-R2-003 · Editar pregunta abre el asistente de edición en el paso de preguntas con esa pregunta seleccionada', () => {
       const { el, navegar } = crear();
       el.querySelector<HTMLButtonElement>('button[aria-label="Editar la pregunta 1"]')!.click();
-      expect(navegar).toHaveBeenCalledWith(['/administracion/assessments', 'a1', 'preguntas', 'p1', 'editar']);
+      expect(navegar).toHaveBeenCalledWith(['/administracion/assessments', 'a1', 'editar'], {
+        queryParams: { paso: 'preguntas', pregunta: 'p1' },
+      });
     });
 
     it('HU-R2-003 · Eliminación de pregunta: confirma, elimina y recarga el detalle', () => {
@@ -308,13 +311,19 @@ describe('AssessmentDetailPageComponent', () => {
       expect(el.querySelector('app-confirm-dialog')).toBeNull();
     });
 
-    it('HU-R2-003 · ofrece agregar una pregunta nueva solo si faltan preguntas y no hay envíos', () => {
-      const con = crear();
-      expect(con.el.querySelector('a.nueva-pregunta')!.getAttribute('href')).toBe('/administracion/assessments/a1/preguntas/nueva');
-      TestBed.resetTestingModule();
+    it('HU-R2-003 · Agregar pregunta abre el asistente de edición en el paso de preguntas con una pregunta nueva, sin depender de una cantidad', () => {
+      const { el } = crear();
+      const enlace = el.querySelector<HTMLAnchorElement>('a.nueva-pregunta')!;
+      expect(enlace.getAttribute('href')).toBe('/administracion/assessments/a1/editar?paso=preguntas&pregunta=nueva');
+    });
+
+    it('HU-R2-003 · Bloqueo con envíos: no ofrece agregar preguntas', () => {
       expect(crear(detalle({ tieneEnvios: true })).el.querySelector('a.nueva-pregunta')).toBeNull();
-      TestBed.resetTestingModule();
-      expect(crear(detalle({ preguntas: [pregunta('p1', 1), pregunta('p2', 2)] })).el.querySelector('a.nueva-pregunta')).toBeNull();
+    });
+
+    it('no ofrece agregar preguntas al llegar al máximo de 50', () => {
+      const cincuenta = Array.from({ length: 50 }, (_, i) => pregunta(`p${i}`, i + 1));
+      expect(crear(detalle({ preguntas: cincuenta })).el.querySelector('a.nueva-pregunta')).toBeNull();
     });
   });
 });

@@ -75,4 +75,14 @@ describe('TextFieldComponent', () => {
     f.detectChanges();
     expect(f.nativeElement.querySelector('input').getAttribute('inputmode')).toBe('numeric');
   });
+
+  it('HU-R2-001 · Assessment con envíos: un control deshabilitado se ve atenuado y con cursor no permitido', () => {
+    const { f, el, entrada } = crear();
+    f.componentInstance.control.disable();
+    f.detectChanges();
+    expect(entrada().disabled).toBe(true);
+    const caja = el.querySelector<HTMLElement>('.caja')!;
+    expect(getComputedStyle(caja).cursor).toBe('not-allowed');
+    expect(getComputedStyle(entrada()).cursor).toBe('not-allowed');
+  });
 });
