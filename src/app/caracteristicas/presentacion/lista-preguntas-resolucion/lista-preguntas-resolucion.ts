@@ -27,8 +27,13 @@ import { PreguntaPresentada } from '../modelos';
     }
     button[aria-current='true'] { border-color: var(--color-marino-800); background: var(--color-marino-50); }
     .titulo { font-weight: 600; }
-    .estado, .puntaje { font-size: 0.85rem; color: var(--color-texto-suave); }
+    .estado, .puntaje { font-size: var(--texto-minimo); color: var(--color-texto-suave); }
     .estado.respondida { color: var(--color-exito); }
+    /* Bajo 1024px la lista va arriba como tarjetas horizontales compactas. */
+    @media (max-width: 1023px) {
+      ul { display: flex; gap: var(--espacio-2); overflow-x: auto; padding-bottom: var(--espacio-2); }
+      li { flex: 0 0 180px; }
+    }
   `,
 })
 export class ListaPreguntasResolucion {

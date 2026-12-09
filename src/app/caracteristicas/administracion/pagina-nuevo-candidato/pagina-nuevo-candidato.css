@@ -1,5 +1,10 @@
 :host { display: grid; gap: var(--espacio-5); align-content: start; }
-h1 { font-size: 1.75rem; }
 form { display: grid; gap: var(--espacio-3); width: min(100%, 480px); padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
 .acciones { display: flex; align-items: center; gap: var(--espacio-5); margin-top: var(--espacio-2); }
 .cancelar { color: var(--color-marino-800); font-weight: 600; }
+.cancelar { display: inline-flex; align-items: center; min-height: var(--alto-control); }
+@media (max-width: 639px) {
+  form { padding: var(--espacio-4); }
+  .acciones { flex-direction: column-reverse; align-items: stretch; }
+  .cancelar { justify-content: center; }
+}

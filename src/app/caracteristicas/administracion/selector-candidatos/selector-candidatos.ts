@@ -72,13 +72,13 @@ import { Candidato } from '../modelos';
     form { display: grid; gap: var(--espacio-3); }
     .busqueda label { display: block; font-weight: 600; margin-bottom: var(--espacio-2); }
     .busqueda input {
-      width: 100%; min-height: 48px; padding: 0 var(--espacio-4); border: 1.5px solid var(--color-borde);
+      width: 100%; min-height: var(--alto-control); padding: 0 var(--espacio-4); border: 1.5px solid var(--color-borde);
       border-radius: var(--radio-md); background: var(--color-superficie); color: var(--color-texto); font: inherit;
     }
     .busqueda input:focus { outline: 0; border-color: var(--color-marino-700); box-shadow: var(--foco); }
     .barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-3); }
     .seleccionar-todos {
-      min-height: 44px; padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
+      min-height: var(--alto-control); padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
       background: var(--color-superficie); color: var(--color-marino-800); font-weight: 600; cursor: pointer;
     }
     .seleccionar-todos:hover:not(:disabled) { background: var(--color-marino-50); }
@@ -87,14 +87,14 @@ import { Candidato } from '../modelos';
     fieldset { margin: 0; padding: 0; border: 0; }
     legend { padding: 0; font-weight: 600; margin-bottom: var(--espacio-2); }
     .candidatos { display: grid; gap: var(--espacio-1); margin: 0; padding: 0; list-style: none; }
-    .candidatos li { display: flex; align-items: center; gap: var(--espacio-3); min-height: 44px; }
+    .candidatos li { display: flex; align-items: center; gap: var(--espacio-3); min-height: var(--alto-control); }
     input { width: 1.1rem; height: 1.1rem; accent-color: var(--color-marino-800); }
     label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
     .nombre { font-weight: 600; }
     .correo { color: var(--color-texto-suave); }
-    .insignia { padding: 2px var(--espacio-3); border-radius: 999px; background: var(--color-exito-fondo); color: var(--color-exito); font-size: 0.85rem; }
+    .insignia { padding: 2px var(--espacio-3); border-radius: 999px; background: var(--color-exito-fondo); color: var(--color-exito); font-size: var(--texto-minimo); }
     .faltantes { margin: 0; color: var(--color-error); }
-    .error-seleccion { min-height: 1.25rem; margin: var(--espacio-1) 0 0; color: var(--color-error); font-size: 0.85rem; }
+    .error-seleccion { min-height: 1.25rem; margin: var(--espacio-1) 0 0; color: var(--color-error); font-size: var(--texto-minimo); }
     .vacio { color: var(--color-texto-suave); }
   `,
 })

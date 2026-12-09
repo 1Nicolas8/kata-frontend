@@ -34,9 +34,8 @@ import { TablaAssessments } from '../tabla-assessments/tabla-assessments';
   styles: `
     :host { display: grid; gap: var(--espacio-5); align-content: start; }
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-4); }
-    h1 { font-size: 1.75rem; }
     .crear {
-      display: inline-flex; align-items: center; gap: var(--espacio-3); min-height: 52px; padding: 0 var(--espacio-6); font-size: 1.05rem;
+      display: inline-flex; align-items: center; gap: var(--espacio-3); min-height: var(--alto-control); padding: 0 var(--espacio-5);
       border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md); background: var(--color-marino-800);
       color: #fff; font-weight: 600; text-decoration: none;
     }

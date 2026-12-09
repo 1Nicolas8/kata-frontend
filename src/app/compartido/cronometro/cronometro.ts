@@ -36,7 +36,7 @@ export function formatearTiempo(segundos: number): string {
   `,
   styles: `
     .cronometro { display: inline-flex; align-items: baseline; gap: var(--espacio-2); }
-    .titulo { font-size: 0.85rem; color: var(--color-texto-suave); }
+    .titulo { font-size: var(--texto-minimo); color: var(--color-texto-suave); }
     .valor { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-marino-800); }
     .agotado .valor { color: var(--color-error); }
   `,

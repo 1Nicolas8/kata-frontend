@@ -11,7 +11,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     </div>
   `,
   styles: `
-    .aviso { padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-md); font-size: 0.9rem; }
+    .aviso { padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-md); font-size: var(--texto-pequeno); }
     .error { background: var(--color-error-fondo); color: var(--color-error); }
     .info { background: var(--color-marino-50); color: var(--color-marino-800); }
   `,

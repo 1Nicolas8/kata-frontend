@@ -7,7 +7,7 @@ import { iniciales } from '../utilidades/texto';
   imports: [Icono],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="menu-usuario" (keydown.escape)="abierto.set(false)">
+    <div class="menu-usuario" [class.encabezado]="direccion() === 'abajo'" (keydown.escape)="abierto.set(false)">
       <button
         type="button"
         class="disparador"
@@ -44,11 +44,11 @@ import { iniciales } from '../utilidades/texto';
     .disparador:hover { background: rgba(255, 255, 255, 0.08); }
     .avatar {
       display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
-      background: var(--color-superficie); color: var(--color-marino-800); font-size: 0.8rem; font-weight: 700;
+      background: var(--color-superficie); color: var(--color-marino-800); font-size: var(--texto-minimo); font-weight: 700;
     }
     .datos-usuario { display: grid; flex: 1; min-width: 0; }
-    .nombre { font-size: 0.9rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .rol { font-size: 0.75rem; opacity: 0.75; }
+    .nombre { font-size: var(--texto-pequeno); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rol { font-size: var(--texto-minimo); opacity: 0.75; }
     .avatar { flex: none; }
     .opciones {
       position: absolute; left: 0; right: 0; z-index: 20; min-width: 11rem; padding: var(--espacio-1);
@@ -61,6 +61,12 @@ import { iniciales } from '../utilidades/texto';
       color: var(--color-texto); text-align: left; cursor: pointer;
     }
     .opciones button:hover { background: var(--color-marino-50); }
+    /* Móvil (< 640px): en un encabezado el menú se reduce al avatar; el nombre sigue disponible para lectores de pantalla. */
+    @media (max-width: 639px) {
+      .encabezado .datos-usuario { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .encabezado app-icono { display: none; }
+      .encabezado .disparador { width: auto; }
+    }
   `,
 })
 export class MenuUsuario {

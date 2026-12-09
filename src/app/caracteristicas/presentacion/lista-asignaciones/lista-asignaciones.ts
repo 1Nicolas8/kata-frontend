@@ -41,15 +41,14 @@ import { Asignacion } from '../modelos';
       background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta);
     }
     header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--espacio-3); }
-    h2 { font-size: 1.1rem; }
     .estado {
-      flex: none; padding: 2px var(--espacio-3); border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      flex: none; padding: 2px var(--espacio-3); border-radius: 999px; font-size: var(--texto-minimo); font-weight: 600;
       background: var(--color-marino-50); color: var(--color-marino-800);
     }
     .estado[data-estado='En curso'] { background: var(--color-estado-curso-fondo); color: var(--color-estado-curso-texto); }
     .estado[data-estado='Finalizada'] { background: var(--color-exito-fondo); color: var(--color-exito); }
     .descripcion { color: var(--color-texto-suave); }
-    .datos { display: flex; gap: var(--espacio-4); font-size: 0.9rem; color: var(--color-texto-suave); }
+    .datos { display: flex; gap: var(--espacio-4); font-size: var(--texto-pequeno); color: var(--color-texto-suave); }
   `,
 })
 export class ListaAsignaciones {

@@ -26,14 +26,14 @@ import { Icono, NombreIcono } from '../icono/icono';
     :host {
       display: flex; align-items: center; gap: var(--espacio-4); padding: var(--espacio-4) var(--espacio-5);
       background: var(--color-superficie); border: 1px solid var(--color-borde-suave);
-      border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); min-width: 240px;
+      border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); min-width: min(240px, 100%);
     }
     .icono {
       display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radio-md);
       background: var(--color-marino-100); color: var(--color-marino-800);
     }
     .valor { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
-    .valor.tenue { font-size: 1.1rem; color: var(--color-texto-tenue); }
+    .valor.tenue { font-size: var(--texto-base); color: var(--color-texto-tenue); }
     .etiqueta { color: var(--color-texto-suave); }
   `,
 })

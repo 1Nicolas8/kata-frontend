@@ -65,11 +65,10 @@ import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../modelo
     :host { display: grid; gap: var(--espacio-4); }
     article { display: grid; gap: var(--espacio-3); padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-3); }
-    h3 { font-size: 1.1rem; }
     p { margin: 0; }
     .vacio, .meta { color: var(--color-texto-suave); }
-    .falta { color: var(--color-error); font-size: 0.9rem; }
-    .insignia { padding: 2px var(--espacio-3); border-radius: 999px; background: var(--color-marino-50); color: var(--color-marino-800); font-size: 0.85rem; white-space: nowrap; }
+    .falta { color: var(--color-error); font-size: var(--texto-pequeno); }
+    .insignia { padding: 2px var(--espacio-3); border-radius: 999px; background: var(--color-marino-50); color: var(--color-marino-800); font-size: var(--texto-minimo); white-space: nowrap; }
     .insignia.completa { background: var(--color-exito-fondo); color: var(--color-exito); }
     .insignia.incompleta { background: var(--color-error-fondo); color: var(--color-error); }
     .insignia.oculto { background: var(--color-marino-800); color: #fff; }
@@ -78,10 +77,10 @@ import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../modelo
     dl { display: grid; grid-template-columns: auto 1fr; gap: var(--espacio-1) var(--espacio-3); margin: 0; }
     dt { color: var(--color-texto-suave); }
     dd { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-    h4 { font-size: 0.95rem; margin-bottom: var(--espacio-2); }
+    h4 { margin-bottom: var(--espacio-2); }
     .lenguajes-plantilla { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
     .ver-plantilla {
-      min-height: 44px; padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
+      min-height: var(--alto-control); padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
       background: var(--color-superficie); color: var(--color-marino-800); font-weight: 600; cursor: pointer;
     }
     .ver-plantilla:hover, .ver-plantilla[aria-expanded='true'] { background: var(--color-marino-50); }

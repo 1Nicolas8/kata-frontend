@@ -22,6 +22,12 @@ import { AutenticacionServicio } from '../../autenticacion/autenticacion.servici
     }
     .logotipo { font-size: 1.5rem; font-weight: 800; }
     app-menu-usuario { min-width: 200px; }
+    @media (max-width: 639px) {
+      .barra { padding: var(--espacio-2) var(--espacio-4); }
+      .logotipo { font-size: 1.25rem; }
+      app-menu-usuario { min-width: 0; }
+      .contenido { padding: var(--espacio-4); }
+    }
     .contenido { max-width: 1280px; margin: 0 auto; padding: var(--espacio-5); }
   `,
 })

@@ -35,7 +35,6 @@ let contador = 0;
       background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-menu);
     }
     .dialogo:focus { outline: none; box-shadow: var(--sombra-menu); }
-    h2 { font-size: 1.25rem; }
     p { color: var(--color-texto-suave); }
     .acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--espacio-3); }
   `,

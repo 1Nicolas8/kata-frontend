@@ -34,7 +34,6 @@ const MENSAJE_SIN_ASIGNACIONES = 'No tienes evaluaciones asignadas.';
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-5); align-content: start; }
-    h1 { font-size: 1.75rem; }
     .tenue { color: var(--color-texto-suave); }
     .vacio { padding: var(--espacio-6); text-align: center; color: var(--color-texto-suave); background: var(--color-superficie); border-radius: var(--radio-lg); }
   `,

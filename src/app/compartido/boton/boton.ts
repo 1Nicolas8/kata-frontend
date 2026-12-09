@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     :host { display: inline-block; }
     button {
       display: inline-flex; align-items: center; justify-content: center; gap: var(--espacio-2);
-      width: 100%; min-height: 44px; padding: 0 var(--espacio-5); border-radius: var(--radio-md);
+      width: 100%; min-height: var(--alto-control); padding: 0 var(--espacio-5); border-radius: var(--radio-md);
       font-weight: 600; cursor: pointer; border: 1.5px solid var(--color-marino-800);
     }
     .primario { background: var(--color-marino-800); color: #fff; }

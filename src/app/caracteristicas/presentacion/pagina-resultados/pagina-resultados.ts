@@ -65,17 +65,16 @@ import { PresentacionServicio } from '../presentacion.servicio';
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-5); align-content: start; }
-    h1 { font-size: 1.75rem; }
     .tenue { color: var(--color-texto-suave); }
     .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--espacio-4); margin: 0; }
     .resumen div { padding: var(--espacio-4); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
-    dt { font-size: 0.85rem; color: var(--color-texto-suave); }
+    dt { font-size: var(--texto-minimo); color: var(--color-texto-suave); }
     dd { margin: var(--espacio-1) 0 0; font-size: 1.5rem; font-weight: 700; color: var(--color-marino-800); font-variant-numeric: tabular-nums; }
     .tabla { overflow-x: auto; background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
-    table { width: 100%; border-collapse: collapse; }
+    table { width: 100%; min-width: 560px; border-collapse: collapse; }
     caption { padding: var(--espacio-4); text-align: left; font-weight: 700; }
     th, td { padding: var(--espacio-3) var(--espacio-4); text-align: left; border-top: 1px solid var(--color-borde-suave); }
-    thead th { font-size: 0.85rem; color: var(--color-texto-suave); }
+    thead th { font-size: var(--texto-minimo); color: var(--color-texto-suave); }
     tbody th { font-weight: 600; }
     a { color: var(--color-marino-700); font-weight: 600; }
   `,

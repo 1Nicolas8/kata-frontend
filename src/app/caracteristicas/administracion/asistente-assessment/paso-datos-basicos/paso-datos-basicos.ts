@@ -49,12 +49,11 @@ const ATAJOS_TIEMPO = [30, 45, 60, 90];
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-4); }
-    h2 { font-size: 1.25rem; }
     h2:focus { outline: 0; }
-    form { display: grid; gap: var(--espacio-3); width: min(100%, 560px); }
+    form { display: grid; gap: var(--espacio-3); width: min(100%, 720px); }
     .atajos { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
     .atajo {
-      min-height: 44px; padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
+      min-height: var(--alto-control); padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
       background: var(--color-superficie); color: var(--color-marino-800); font-weight: 600; cursor: pointer;
     }
     .atajo:hover { background: var(--color-marino-50); }

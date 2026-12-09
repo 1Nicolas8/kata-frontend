@@ -122,25 +122,25 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
     }
   `,
   styles: `
-    :host { display: grid; gap: var(--espacio-4); align-content: start; }
-    .encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-4); }
-    h1 { font-size: 1.5rem; }
+    :host { display: grid; gap: var(--espacio-5); align-content: start; }
+    .encabezado { position: sticky; top: 0; z-index: 5; padding-block: var(--espacio-2); background: var(--color-fondo); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-4); }
     .tenue, .vacio { color: var(--color-texto-suave); }
-    .indicadores { display: flex; align-items: center; gap: var(--espacio-5); }
+    .indicadores { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3) var(--espacio-5); }
     .puntaje { font-weight: 600; color: var(--color-marino-800); }
-    .cuerpo { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: var(--espacio-5); align-items: start; }
+    .cuerpo { display: grid; grid-template-columns: 1fr; gap: var(--espacio-5); align-items: start; }
     .resolucion { display: grid; gap: var(--espacio-4); min-width: 0; }
     .enunciado { color: var(--color-texto-suave); white-space: pre-wrap; }
-    .casos-visibles h3 { font-size: 0.95rem; margin-bottom: var(--espacio-2); }
+    .casos-visibles h3 { margin-bottom: var(--espacio-2); }
     .casos-visibles ul { display: grid; gap: var(--espacio-2); list-style: none; padding: 0; margin: 0; }
     .casos-visibles li { display: flex; flex-wrap: wrap; gap: var(--espacio-4); padding: var(--espacio-2) var(--espacio-3); background: var(--color-marino-50); border-radius: var(--radio-md); }
     code { font-family: ui-monospace, Menlo, Consolas, monospace; }
-    .herramientas { display: flex; align-items: center; gap: var(--espacio-3); }
-    select { min-height: 40px; padding: 0 var(--espacio-3); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); background: var(--color-superficie); }
+    .herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
+    select { min-height: var(--alto-control); padding: 0 var(--espacio-3); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); background: var(--color-superficie); }
     .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
     .finalizar { margin-left: auto; }
     .sin-lenguajes { color: var(--color-texto-suave); }
-    @media (max-width: 800px) { .cuerpo { grid-template-columns: 1fr; } }
+    @media (min-width: 1024px) { .cuerpo { grid-template-columns: minmax(200px, 260px) 1fr; gap: var(--espacio-5); } .encabezado { position: static; padding-block: 0; } }
+    @media (max-width: 639px) { .acciones app-boton { flex: 1 1 140px; } .finalizar { margin-left: 0; } }
   `,
 })
 export class PaginaResolucion {

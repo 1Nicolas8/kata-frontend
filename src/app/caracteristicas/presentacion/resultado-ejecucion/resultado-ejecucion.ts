@@ -27,7 +27,6 @@ const TEXTO_POR_ESTADO: Partial<Record<EstadoCalificacion, string>> = {
     :host { display: grid; gap: var(--espacio-3); }
     .compilacion { font-weight: 700; color: var(--color-exito); }
     .problema { padding: var(--espacio-3) var(--espacio-4); background: var(--color-error-fondo); color: var(--color-error); border-radius: var(--radio-md); }
-    h3 { font-size: 1rem; }
     pre { margin: var(--espacio-1) 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
   `,
 })

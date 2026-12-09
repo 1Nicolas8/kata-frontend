@@ -33,7 +33,6 @@ const TEXTO_POR_ESTADO: Partial<Record<EstadoCalificacion, string>> = {
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-3); }
-    h3 { font-size: 1rem; }
     .conteos { display: flex; flex-wrap: wrap; gap: var(--espacio-4); list-style: none; padding: 0; margin: 0; color: var(--color-texto-suave); }
     .problema { padding: var(--espacio-3) var(--espacio-4); background: var(--color-error-fondo); color: var(--color-error); border-radius: var(--radio-md); }
     pre { margin: var(--espacio-1) 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }

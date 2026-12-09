@@ -31,7 +31,7 @@ import { CasoEjecutado } from '../modelos';
     .veredicto { font-weight: 700; color: var(--color-error); }
     .veredicto.ok { color: var(--color-exito); }
     dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--espacio-1) var(--espacio-4); margin: var(--espacio-2) 0 0; }
-    dt { color: var(--color-texto-suave); font-size: 0.85rem; }
+    dt { color: var(--color-texto-suave); font-size: var(--texto-minimo); }
     dd { margin: 0; }
     pre { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
     .error-caso { margin-top: var(--espacio-2); padding: var(--espacio-2); background: var(--color-error-fondo); color: var(--color-error); border-radius: var(--radio-sm); }

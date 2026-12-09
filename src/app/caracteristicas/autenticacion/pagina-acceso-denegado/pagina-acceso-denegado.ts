@@ -15,7 +15,10 @@ import { SesionServicio } from '../../../nucleo/sesion.servicio';
     </main>
   `,
   styles: `
-    .contenido { display: grid; gap: var(--espacio-4); justify-items: center; padding: var(--espacio-7); text-align: center; }
+    .contenido {
+      display: grid; gap: var(--espacio-4); justify-items: center; align-content: center; min-height: 100vh;
+      padding: var(--espacio-7); text-align: center;
+    }
     a { color: var(--color-marino-800); font-weight: 600; }
   `,
 })

@@ -64,9 +64,8 @@ import { BorradorAssessment, BorradorPregunta, Problema, problemasDelBorrador, p
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-4); }
-    h2 { font-size: 1.25rem; }
     h2:focus { outline: 0; }
-    h3 { font-size: 1rem; margin-bottom: var(--espacio-2); }
+    h3 { margin-bottom: var(--espacio-2); }
     .resumen { display: grid; gap: var(--espacio-2); margin: 0; padding: var(--espacio-4); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
     .resumen div { display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
     .resumen dt { min-width: 130px; color: var(--color-texto-suave); }

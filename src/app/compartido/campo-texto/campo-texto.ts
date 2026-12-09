@@ -40,7 +40,7 @@ import { Icono, NombreIcono } from '../icono/icono';
     :host { display: block; }
     label { display: block; font-weight: 600; margin-bottom: var(--espacio-2); }
     .caja {
-      display: flex; align-items: center; gap: var(--espacio-3); min-height: 48px; padding: 0 var(--espacio-4);
+      display: flex; align-items: center; gap: var(--espacio-3); min-height: var(--alto-control); padding: 0 var(--espacio-4);
       background: var(--color-superficie); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md);
       color: var(--color-texto);
     }
@@ -51,7 +51,7 @@ import { Icono, NombreIcono } from '../icono/icono';
     input:focus-visible { outline: 0; box-shadow: none; }
     input::placeholder { color: var(--color-texto-tenue); }
     .alternar { border: 0; background: transparent; color: inherit; cursor: pointer; padding: var(--espacio-1); border-radius: var(--radio-sm); }
-    .error { min-height: 1.25rem; margin-top: var(--espacio-1); color: var(--color-error); font-size: 0.85rem; }
+    .error { min-height: 1.25rem; margin-top: var(--espacio-1); color: var(--color-error); font-size: var(--texto-minimo); }
   `,
 })
 export class CampoTexto {
