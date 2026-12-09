@@ -46,6 +46,9 @@ describe('PaginaAssessments', () => {
     f.detectChanges();
     expect(el.querySelector('table')).toBeNull();
     expect(el.textContent).toContain('Aún no hay assessments creados.');
+    const vacio = el.querySelector('.vacio a')!;
+    expect(vacio.textContent).toContain('Crear el primer assessment');
+    expect(vacio.getAttribute('href')).toBe('/administracion/assessments/nuevo');
   });
 
   it('un error del servidor se muestra como aviso traducido', () => {

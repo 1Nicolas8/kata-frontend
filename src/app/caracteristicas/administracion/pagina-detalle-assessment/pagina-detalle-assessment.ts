@@ -1,54 +1,45 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Aviso } from '../../../compartido/aviso/aviso';
 import { traducirError } from '../../../nucleo/traductor-errores';
 import { AssessmentsServicio } from '../assessments.servicio';
 import { CandidatosServicio } from '../candidatos.servicio';
-import { FormularioCasoPrueba } from '../formulario-caso-prueba/formulario-caso-prueba';
-import { FormularioPregunta } from '../formulario-pregunta/formulario-pregunta';
 import { ListaPreguntas } from '../lista-preguntas/lista-preguntas';
-import { Candidato, DetalleAssessment, SolicitudCasoPrueba, SolicitudPregunta } from '../modelos';
+import { Candidato, DetalleAssessment } from '../modelos';
 import { SelectorCandidatos } from '../selector-candidatos/selector-candidatos';
 
-interface EstadoEnvio {
+interface EstadoAsignacion {
   enviando: boolean;
-  errores: Record<string, string>;
   aviso: string | null;
   exito: string | null;
   faltantes: string[];
 }
 
-const ESTADO_INICIAL: EstadoEnvio = { enviando: false, errores: {}, aviso: null, exito: null, faltantes: [] };
+const ESTADO_INICIAL: EstadoAsignacion = { enviando: false, aviso: null, exito: null, faltantes: [] };
 
 @Component({
   selector: 'app-pagina-detalle-assessment',
-  imports: [RouterLink, Aviso, FormularioCasoPrueba, FormularioPregunta, ListaPreguntas, SelectorCandidatos],
+  imports: [RouterLink, Aviso, ListaPreguntas, SelectorCandidatos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pagina-detalle-assessment.html',
   styleUrl: './pagina-detalle-assessment.css',
 })
 export class PaginaDetalleAssessment {
   private readonly assessments = inject(AssessmentsServicio);
-  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly injector = inject(Injector);
+  private readonly ruta = inject(ActivatedRoute).snapshot;
+  private readonly id = this.ruta.paramMap.get('id') ?? '';
+  private pendienteDeFoco = this.ruta.fragment === 'asignacion';
 
   protected readonly detalle = signal<DetalleAssessment | null>(null);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly candidatos = signal<Candidato[]>([]);
   protected readonly errorCandidatos = signal<string | null>(null);
+  protected readonly asignacion = signal<EstadoAsignacion>(ESTADO_INICIAL);
 
-  protected readonly pregunta = signal<EstadoEnvio>(ESTADO_INICIAL);
-  protected readonly caso = signal<EstadoEnvio>(ESTADO_INICIAL);
-  protected readonly asignacion = signal<EstadoEnvio>(ESTADO_INICIAL);
-  protected readonly idPreguntaActiva = signal<string | null>(null);
-  protected readonly tituloPreguntaActiva = computed(() => {
-    const pregunta = this.detalle()?.preguntas.find((p) => p.id === this.idPreguntaActiva());
-    return pregunta ? `Pregunta ${pregunta.orden}` : '';
-  });
-
-  private readonly formularioPregunta = viewChild(FormularioPregunta);
-  private readonly formularioCaso = viewChild(FormularioCasoPrueba);
   private readonly selector = viewChild(SelectorCandidatos);
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panelAsignacion');
 
   constructor() {
     this.cargar();
@@ -60,60 +51,20 @@ export class PaginaDetalleAssessment {
       });
   }
 
-  protected abrirFormularioCaso(idPregunta: string): void {
-    this.caso.set(ESTADO_INICIAL);
-    this.idPreguntaActiva.set(idPregunta);
-  }
-
-  protected cerrarFormularioCaso(): void {
-    this.idPreguntaActiva.set(null);
-  }
-
-  protected agregarPregunta(solicitud: SolicitudPregunta): void {
-    this.enviar(this.pregunta, this.assessments.agregarPregunta(this.id, solicitud), 'Pregunta agregada.', () =>
-      this.formularioPregunta()?.reiniciar(),
-    );
-  }
-
-  protected agregarCaso(solicitud: SolicitudCasoPrueba): void {
-    const idPregunta = this.idPreguntaActiva();
-    if (idPregunta === null) return;
-    this.enviar(this.caso, this.assessments.agregarCasoPrueba(idPregunta, solicitud), 'Caso de prueba agregado.', () =>
-      this.formularioCaso()?.reiniciar(),
-    );
-  }
-
   protected asignar(ids: string[]): void {
-    this.enviar(
-      this.asignacion,
-      this.assessments.asignar(this.id, ids),
-      'Assessment asignado. Queda en estado Pendiente para los candidatos seleccionados.',
-      () => this.selector()?.reiniciar(),
-    );
-  }
-
-  private enviar(
-    estado: ReturnType<typeof signal<EstadoEnvio>>,
-    peticion: ReturnType<AssessmentsServicio['agregarPregunta']>,
-    exito: string,
-    alExito: () => void,
-  ): void {
-    estado.set({ ...ESTADO_INICIAL, enviando: true });
-    peticion.subscribe({
+    this.asignacion.set({ ...ESTADO_INICIAL, enviando: true });
+    this.assessments.asignar(this.id, ids).subscribe({
       next: () => {
-        estado.set({ ...ESTADO_INICIAL, exito });
-        alExito();
+        this.asignacion.set({
+          ...ESTADO_INICIAL,
+          exito: 'Assessment asignado. Queda en estado Pendiente para los candidatos seleccionados.',
+        });
+        this.selector()?.reiniciar();
         this.cargar();
       },
       error: (e: unknown) => {
         const traducido = traducirError(e);
-        const sinCampos = Object.keys(traducido.campos).length === 0;
-        estado.set({
-          ...ESTADO_INICIAL,
-          errores: traducido.campos,
-          aviso: sinCampos ? traducido.mensaje : null,
-          faltantes: traducido.faltantes,
-        });
+        this.asignacion.set({ ...ESTADO_INICIAL, aviso: traducido.mensaje, faltantes: traducido.faltantes });
       },
     });
   }
@@ -123,11 +74,26 @@ export class PaginaDetalleAssessment {
       next: (detalle) => {
         this.detalle.set(detalle);
         this.cargando.set(false);
+        this.enfocarPanelSiCorresponde();
       },
       error: (e: unknown) => {
         this.error.set(traducirError(e).mensaje);
         this.cargando.set(false);
       },
     });
+  }
+
+  /** Quien llega desde «Asignar» (fragmento #asignacion) aterriza directamente en el panel de asignación. */
+  private enfocarPanelSiCorresponde(): void {
+    if (!this.pendienteDeFoco) return;
+    this.pendienteDeFoco = false;
+    afterNextRender(
+      () => {
+        const panel = this.panel()?.nativeElement;
+        panel?.focus();
+        panel?.scrollIntoView?.({ block: 'start' });
+      },
+      { injector: this.injector },
+    );
   }
 }

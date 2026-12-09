@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { Aviso } from '../../../compartido/aviso/aviso';
 import { Boton } from '../../../compartido/boton/boton';
 import { Candidato } from '../modelos';
@@ -20,10 +20,30 @@ import { Candidato } from '../modelos';
             }
           </ul>
         }
+        <div class="busqueda">
+          <label for="busqueda-candidatos">Buscar candidato</label>
+          <input
+            id="busqueda-candidatos"
+            type="search"
+            autocomplete="off"
+            placeholder="Nombre o correo"
+            [value]="busqueda()"
+            (input)="buscar($event)"
+          />
+        </div>
+        <div class="barra">
+          <button type="button" class="seleccionar-todos" [disabled]="disponibles().length === 0" (click)="seleccionarTodos()">
+            Seleccionar todos
+          </button>
+          <p class="contador" aria-live="polite">{{ textoContador() }}</p>
+        </div>
         <fieldset aria-describedby="seleccion-error">
           <legend>Candidatos</legend>
+          @if (visibles().length === 0) {
+            <p class="vacio">Ningún candidato coincide con la búsqueda.</p>
+          }
           <ul class="candidatos">
-            @for (candidato of candidatos(); track candidato.id) {
+            @for (candidato of visibles(); track candidato.id) {
               <li>
                 <input
                   type="checkbox"
@@ -50,6 +70,20 @@ import { Candidato } from '../modelos';
   `,
   styles: `
     form { display: grid; gap: var(--espacio-3); }
+    .busqueda label { display: block; font-weight: 600; margin-bottom: var(--espacio-2); }
+    .busqueda input {
+      width: 100%; min-height: 48px; padding: 0 var(--espacio-4); border: 1.5px solid var(--color-borde);
+      border-radius: var(--radio-md); background: var(--color-superficie); color: var(--color-texto); font: inherit;
+    }
+    .busqueda input:focus { outline: 0; border-color: var(--color-marino-700); box-shadow: var(--foco); }
+    .barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-3); }
+    .seleccionar-todos {
+      min-height: 44px; padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
+      background: var(--color-superficie); color: var(--color-marino-800); font-weight: 600; cursor: pointer;
+    }
+    .seleccionar-todos:hover:not(:disabled) { background: var(--color-marino-50); }
+    .seleccionar-todos:disabled { opacity: 0.6; cursor: not-allowed; }
+    .contador { margin: 0; font-weight: 600; color: var(--color-marino-800); }
     fieldset { margin: 0; padding: 0; border: 0; }
     legend { padding: 0; font-weight: 600; margin-bottom: var(--espacio-2); }
     .candidatos { display: grid; gap: var(--espacio-1); margin: 0; padding: 0; list-style: none; }
@@ -73,10 +107,30 @@ export class SelectorCandidatos {
   readonly asignar = output<string[]>();
 
   protected readonly seleccion = signal<string[]>([]);
+  protected readonly busqueda = signal('');
+  protected readonly visibles = computed(() => {
+    const termino = this.busqueda().trim().toLowerCase();
+    return this.candidatos().filter(
+      (c) => termino === '' || c.nombre.toLowerCase().includes(termino) || c.correo.toLowerCase().includes(termino),
+    );
+  });
+  protected readonly disponibles = computed(() => this.visibles().filter((c) => !this.estaAsignado(c.id)));
+  protected readonly textoContador = computed(() => {
+    const cantidad = this.seleccion().length;
+    return cantidad === 1 ? '1 seleccionado' : `${cantidad} seleccionados`;
+  });
   protected readonly errorSeleccion = signal<string | null>(null);
 
   protected estaAsignado(id: string): boolean {
     return this.asignados().includes(id);
+  }
+
+  protected buscar(evento: Event): void {
+    this.busqueda.set((evento.target as HTMLInputElement).value);
+  }
+
+  protected seleccionarTodos(): void {
+    this.seleccion.update((actual) => [...actual, ...this.disponibles().map((c) => c.id).filter((id) => !actual.includes(id))]);
   }
 
   protected alternar(id: string): void {
@@ -85,6 +139,7 @@ export class SelectorCandidatos {
 
   reiniciar(): void {
     this.seleccion.set([]);
+    this.busqueda.set('');
     this.errorSeleccion.set(null);
   }
 

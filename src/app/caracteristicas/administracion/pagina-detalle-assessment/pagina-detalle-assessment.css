@@ -13,4 +13,5 @@ p { margin: 0; }
 .completo { color: var(--color-exito); font-weight: 600; }
 .tarjeta { padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
 section > app-aviso { display: block; margin-top: var(--espacio-3); }
-app-formulario-caso-prueba { display: block; margin-top: var(--espacio-4); }
+.panel-asignacion { border: 2px solid var(--color-marino-800); }
+.panel-asignacion:focus { outline: 0; box-shadow: var(--foco); }

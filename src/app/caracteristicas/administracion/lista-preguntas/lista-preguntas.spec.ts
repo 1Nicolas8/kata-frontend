@@ -4,7 +4,7 @@ import { ListaPreguntas } from './lista-preguntas';
 
 const caso = (id: string, esOculto: boolean) => ({ id, orden: 1, entrada: `in-${id}`, salidaEsperada: `out-${id}`, esOculto });
 const pregunta = (id: string, orden: number, casos: Pregunta['casos']): Pregunta => ({
-  id, orden, titulo: `Título ${orden}`, descripcion: `Descripción ${orden}`, puntaje: 10, lenguajes: [1, 3], casos,
+  id, orden, titulo: `Título ${orden}`, descripcion: `Descripción ${orden}`, puntaje: 10, lenguajes: [{ id: 1, plantillaCodigo: null }, { id: 3, plantillaCodigo: 'print(1)\n' }], casos,
 });
 
 function crear(preguntas: Pregunta[]) {
@@ -59,13 +59,32 @@ describe('ListaPreguntas', () => {
     expect(tarjetas[3].textContent).toContain('Completa');
   });
 
-  it('cada pregunta ofrece agregar un caso de prueba y emite su identificador', () => {
-    const { f, el } = crear([pregunta('p1', 1, []), pregunta('p2', 2, [])]);
-    const emitidos: string[] = [];
-    f.componentInstance.agregarCaso.subscribe((id) => emitidos.push(id));
-    const botones = el.querySelectorAll<HTMLButtonElement>('button.agregar-caso');
-    expect(botones[1].getAttribute('aria-label')).toBe('Agregar caso de prueba a la pregunta 2');
+  it('HU-R1-005 · Plantilla de código por lenguaje: el botón de cada lenguaje muestra la plantilla definida', () => {
+    const { f, el } = crear([pregunta('p1', 1, [])]);
+    expect(el.querySelector('pre.plantilla')).toBeNull();
+    const botones = el.querySelectorAll<HTMLButtonElement>('button.ver-plantilla');
+    expect(botones.length).toBe(2);
+    expect(botones[1].textContent).toContain('Python');
+    expect(botones[1].getAttribute('aria-expanded')).toBe('false');
     botones[1].click();
-    expect(emitidos).toEqual(['p2']);
+    f.detectChanges();
+    expect(botones[1].getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('pre.plantilla')!.textContent).toBe('print(1)\n');
+    botones[1].click();
+    f.detectChanges();
+    expect(el.querySelector('pre.plantilla')).toBeNull();
+  });
+
+  it('HU-R1-005 · Plantilla de código por lenguaje: sin plantilla definida avisa que el candidato verá la genérica', () => {
+    const { f, el } = crear([pregunta('p1', 1, [])]);
+    el.querySelectorAll<HTMLButtonElement>('button.ver-plantilla')[0].click();
+    f.detectChanges();
+    expect(el.querySelector('pre.plantilla')).toBeNull();
+    expect(el.querySelector('.sin-plantilla')!.textContent).toContain('Sin plantilla definida');
+  });
+
+  it('es de solo lectura: no ofrece agregar casos de prueba', () => {
+    const { el } = crear([pregunta('p1', 1, [])]);
+    expect(el.querySelector('button.agregar-caso')).toBeNull();
   });
 });

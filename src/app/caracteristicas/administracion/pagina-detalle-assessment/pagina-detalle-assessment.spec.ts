@@ -9,7 +9,7 @@ const URL_CANDIDATOS = '/api/administracion/candidatos';
 
 const caso = (id: string, esOculto: boolean) => ({ id, orden: 1, entrada: '1 2', salidaEsperada: '3', esOculto });
 const pregunta = (id: string, orden: number, casos = [caso(`${id}-v`, false), caso(`${id}-o`, true)]) => ({
-  id, orden, titulo: `Pregunta ${orden}`, descripcion: 'd', puntaje: 10, lenguajes: [1], casos,
+  id, orden, titulo: `Pregunta ${orden}`, descripcion: 'd', puntaje: 10, lenguajes: [{ id: 1, plantillaCodigo: null }], casos,
 });
 const detalle = (cambios: Record<string, unknown> = {}) => ({
   id: 'a1', nombre: 'Algoritmos', descripcion: 'Lógica básica', tiempoLimiteMin: 60, cantidadPreguntas: 2, activo: true,
@@ -22,13 +22,13 @@ const candidatos = {
   ],
 };
 
-function crear(cuerpo: object = detalle()) {
+function crear(cuerpo: object = detalle(), fragmento: string | null = null) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       provideHttpClient(),
       provideHttpClientTesting(),
-      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'a1' }) } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'a1' }), fragment: fragmento } } },
     ],
   });
   const http = TestBed.inject(HttpTestingController);
@@ -38,25 +38,12 @@ function crear(cuerpo: object = detalle()) {
   http.expectOne(URL).flush(cuerpo);
   http.expectOne(URL_CANDIDATOS).flush(candidatos);
   f.detectChanges();
-  const escribir = (id: string, valor: string) => {
-    const campo = el.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
-    campo.value = valor;
-    campo.dispatchEvent(new Event('input'));
-  };
   const clic = async (selector: string) => {
     el.querySelector<HTMLElement>(selector)!.click();
     await f.whenStable();
     f.detectChanges();
   };
-  return { f, el, http, escribir, clic };
-}
-
-function llenarPregunta(c: ReturnType<typeof crear>) {
-  c.escribir('titulo', 'Suma');
-  c.escribir('descripcion', 'Suma dos números');
-  c.escribir('puntaje', '10');
-  c.el.querySelector<HTMLInputElement>('#lenguaje-1')!.click();
-  c.el.querySelector<HTMLInputElement>('#lenguaje-3')!.click();
+  return { f, el, http, clic };
 }
 
 describe('PaginaDetalleAssessment', () => {
@@ -101,99 +88,40 @@ describe('PaginaDetalleAssessment', () => {
     expect(el.querySelector('h1')).toBeNull();
   });
 
-  it('HU-R1-005 · Creación de pregunta: envía la pregunta, recarga el detalle y confirma', async () => {
-    const c = crear();
-    llenarPregunta(c);
-    await c.clic('app-formulario-pregunta button[type="submit"]');
-    const p = c.http.expectOne(`${URL}/preguntas`);
-    expect(p.request.method).toBe('POST');
-    expect(p.request.body).toEqual({ titulo: 'Suma', descripcion: 'Suma dos números', puntaje: 10, lenguajes: [1, 3] });
-    p.flush({}, { status: 201, statusText: 'Created' });
-    c.http.expectOne(URL).flush(detalle({ preguntas: [pregunta('p1', 1), pregunta('p2', 2)] }));
-    c.f.detectChanges();
-    expect(c.el.querySelectorAll('app-lista-preguntas article').length).toBe(2);
-    expect(c.el.textContent).toContain('Pregunta agregada.');
-    expect(c.el.querySelector<HTMLInputElement>('#titulo')!.value).toBe('');
+  it('es una vista de lectura: no ofrece formularios para agregar preguntas ni casos', () => {
+    const { el } = crear();
+    expect(el.querySelector('app-formulario-pregunta, app-formulario-caso-prueba')).toBeNull();
+    expect(el.querySelector('#titulo, #salidaEsperada')).toBeNull();
+    expect(el.textContent).not.toContain('Agregar pregunta');
+    expect(el.textContent).not.toContain('Agregar caso de prueba');
   });
 
-  it('HU-R1-005 · Límite de preguntas: informa que se alcanzó la cantidad definida', async () => {
-    const c = crear();
-    llenarPregunta(c);
-    await c.clic('app-formulario-pregunta button[type="submit"]');
-    c.http.expectOne(`${URL}/preguntas`).flush(
-      { codigo: 'LIMITE_PREGUNTAS_ALCANZADO', mensaje: 'crudo (2)' },
-      { status: 409, statusText: 'x' },
+  it('el panel de asignación es una sección con su propio encabezado', () => {
+    const { el } = crear();
+    const panel = el.querySelector<HTMLElement>('section#asignacion')!;
+    expect(panel.querySelector('h2')!.textContent).toContain('Asignar a candidatos');
+    expect(panel.querySelector('app-selector-candidatos')).not.toBeNull();
+  });
+
+  it('HU-R1-005 · Plantilla de código por lenguaje: el detalle permite ver la plantilla de cada lenguaje', () => {
+    const { f, el } = crear(
+      detalle({ preguntas: [{ ...pregunta('p1', 1), lenguajes: [{ id: 3, plantillaCodigo: 'print(input())' }] }] }),
     );
-    c.f.detectChanges();
-    expect(c.el.querySelector('app-formulario-pregunta app-aviso')!.textContent).toContain(
-      'El assessment ya alcanzó la cantidad de preguntas definida.',
-    );
-    expect(c.el.textContent).not.toContain('crudo');
+    el.querySelector<HTMLButtonElement>('button.ver-plantilla')!.click();
+    f.detectChanges();
+    expect(el.querySelector('pre.plantilla')!.textContent).toBe('print(input())');
   });
 
-  it('HU-R1-005 · Campos obligatorios: sin datos no se envía la pregunta', async () => {
-    const c = crear();
-    await c.clic('app-formulario-pregunta button[type="submit"]');
-    c.http.expectNone(`${URL}/preguntas`);
-    expect(c.el.querySelector('#lenguajes-error')!.textContent).toContain('Selecciona al menos un lenguaje.');
+  it('al llegar con el fragmento «asignacion» lleva el foco al panel de asignación', () => {
+    const c = crear(detalle(), 'asignacion');
+    const panel = c.el.querySelector<HTMLElement>('section#asignacion')!;
+    expect(panel.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(panel);
   });
 
-  it('HU-R1-005 · Puntaje inválido: el error del servidor se muestra junto al campo', async () => {
+  it('sin fragmento no mueve el foco', () => {
     const c = crear();
-    llenarPregunta(c);
-    await c.clic('app-formulario-pregunta button[type="submit"]');
-    c.http.expectOne(`${URL}/preguntas`).flush(
-      { codigo: 'VALORES_NUMERICOS_INVALIDOS', mensaje: 'crudo', campos: ['puntaje'] },
-      { status: 400, statusText: 'x' },
-    );
-    c.f.detectChanges();
-    expect(c.el.querySelector('#puntaje-error')!.textContent).toContain('Ingresa un número entero entre 1 y 32767.');
-  });
-
-  it('HU-R1-006 · Registro de caso de prueba: se abre el formulario de la pregunta, se envía y se recarga el detalle', async () => {
-    const c = crear();
-    expect(c.el.querySelector('app-formulario-caso-prueba')).toBeNull();
-    await c.clic('button.agregar-caso');
-    expect(c.el.querySelector('app-formulario-caso-prueba h3')!.textContent).toContain('Pregunta 1');
-    c.escribir('entrada', '4 5');
-    c.escribir('salidaEsperada', '9');
-    c.el.querySelector<HTMLInputElement>('#esOculto')!.click();
-    await c.clic('app-formulario-caso-prueba button[type="submit"]');
-    const p = c.http.expectOne('/api/administracion/preguntas/p1/casos-prueba');
-    expect(p.request.method).toBe('POST');
-    expect(p.request.body).toEqual({ entrada: '4 5', salidaEsperada: '9', esOculto: true });
-    p.flush({}, { status: 201, statusText: 'Created' });
-    c.http.expectOne(URL).flush(detalle());
-    c.f.detectChanges();
-    expect(c.el.textContent).toContain('Caso de prueba agregado.');
-  });
-
-  it('HU-R1-006 · Salida esperada obligatoria: sin salida no se envía el caso', async () => {
-    const c = crear();
-    await c.clic('button.agregar-caso');
-    await c.clic('app-formulario-caso-prueba button[type="submit"]');
-    c.http.expectNone('/api/administracion/preguntas/p1/casos-prueba');
-    expect(c.el.querySelector('#salidaEsperada-error')!.textContent).toContain('Ingresa la salida esperada.');
-  });
-
-  it('un error del servidor al agregar un caso se muestra traducido', async () => {
-    const c = crear();
-    await c.clic('button.agregar-caso');
-    c.escribir('salidaEsperada', '9');
-    await c.clic('app-formulario-caso-prueba button[type="submit"]');
-    c.http.expectOne('/api/administracion/preguntas/p1/casos-prueba').flush(
-      { codigo: 'PREGUNTA_NO_ENCONTRADA', mensaje: 'crudo' },
-      { status: 404, statusText: 'x' },
-    );
-    c.f.detectChanges();
-    expect(c.el.querySelector('app-formulario-caso-prueba app-aviso')!.textContent).toContain('La pregunta indicada no existe.');
-  });
-
-  it('cancelar cierra el formulario de caso de prueba', async () => {
-    const c = crear();
-    await c.clic('button.agregar-caso');
-    await c.clic('app-formulario-caso-prueba button.cancelar');
-    expect(c.el.querySelector('app-formulario-caso-prueba')).toBeNull();
+    expect(document.activeElement).not.toBe(c.el.querySelector('section#asignacion'));
   });
 
   it('HU-R1-007 · Asignación exitosa: asigna al candidato, recarga el detalle y confirma el estado Pendiente', async () => {

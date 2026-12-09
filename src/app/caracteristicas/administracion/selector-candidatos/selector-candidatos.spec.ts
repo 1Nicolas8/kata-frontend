@@ -96,4 +96,71 @@ describe('SelectorCandidatos', () => {
     f.detectChanges();
     expect(casilla('c1').checked).toBe(false);
   });
+
+  describe('panel de asignación', () => {
+    const buscar = (f: ReturnType<typeof crear>['f'], el: HTMLElement, texto: string) => {
+      const campo = el.querySelector<HTMLInputElement>('#busqueda-candidatos')!;
+      campo.value = texto;
+      campo.dispatchEvent(new Event('input'));
+      f.detectChanges();
+    };
+    const visibles = (el: HTMLElement) => [...el.querySelectorAll('ul.candidatos li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
+
+    it('busca por nombre o por correo sin distinguir mayúsculas', () => {
+      const { f, el } = crear();
+      expect(el.querySelector('label[for="busqueda-candidatos"]')!.textContent).toContain('Buscar candidato');
+      buscar(f, el, 'ana');
+      expect(visibles(el)).toHaveLength(1);
+      expect(visibles(el)[0]).toContain('Ana Gómez');
+      buscar(f, el, 'C3@EJEMPLO');
+      expect(visibles(el)).toHaveLength(1);
+      expect(visibles(el)[0]).toContain('Eva Ríos');
+      buscar(f, el, '');
+      expect(visibles(el)).toHaveLength(3);
+    });
+
+    it('informa cuando ningún candidato coincide con la búsqueda', () => {
+      const { f, el } = crear();
+      buscar(f, el, 'zzz');
+      expect(visibles(el)).toHaveLength(0);
+      expect(el.textContent).toContain('Ningún candidato coincide con la búsqueda.');
+    });
+
+    it('«Seleccionar todos» marca solo los disponibles y el contador los cuenta', () => {
+      const { f, el, casilla, emitidos, enviar } = crear();
+      expect(el.querySelector('.contador')!.textContent).toContain('0 seleccionados');
+      el.querySelector<HTMLButtonElement>('button.seleccionar-todos')!.click();
+      f.detectChanges();
+      expect(casilla('c1').checked).toBe(true);
+      expect(casilla('c3').checked).toBe(true);
+      expect(el.querySelector('.contador')!.textContent).toContain('2 seleccionados');
+      enviar();
+      expect(emitidos).toEqual([['c1', 'c3']]);
+    });
+
+    it('«Seleccionar todos» respeta la búsqueda activa y no duplica lo ya seleccionado', () => {
+      const { f, el, casilla } = crear();
+      casilla('c3').click();
+      buscar(f, el, 'ana');
+      el.querySelector<HTMLButtonElement>('button.seleccionar-todos')!.click();
+      f.detectChanges();
+      buscar(f, el, '');
+      expect(casilla('c1').checked).toBe(true);
+      expect(casilla('c3').checked).toBe(true);
+      expect(el.querySelector('.contador')!.textContent).toContain('2 seleccionados');
+    });
+
+    it('el contador usa el singular con un candidato seleccionado', () => {
+      const { f, el, casilla } = crear();
+      casilla('c1').click();
+      f.detectChanges();
+      expect(el.querySelector('.contador')!.textContent).toContain('1 seleccionado');
+      expect(el.querySelector('.contador')!.textContent).not.toContain('1 seleccionados');
+    });
+
+    it('sin candidatos disponibles «Seleccionar todos» está inhabilitado', () => {
+      const { el } = crear({ asignados: ['c1', 'c2', 'c3'] });
+      expect(el.querySelector<HTMLButtonElement>('button.seleccionar-todos')!.disabled).toBe(true);
+    });
+  });
 });

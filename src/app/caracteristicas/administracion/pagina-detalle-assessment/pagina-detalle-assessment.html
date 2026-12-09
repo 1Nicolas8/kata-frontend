@@ -30,34 +30,7 @@
     <p class="completo" role="status">El assessment está completo y puede asignarse.</p>
   }
 
-  <section aria-labelledby="titulo-preguntas">
-    <h2 id="titulo-preguntas">Preguntas</h2>
-    <app-lista-preguntas [preguntas]="assessment.preguntas" (agregarCaso)="abrirFormularioCaso($event)" />
-    <app-aviso [mensaje]="caso().exito" tipo="info" />
-    @if (idPreguntaActiva() !== null) {
-      <app-formulario-caso-prueba
-        [titulo]="tituloPreguntaActiva()"
-        [errores]="caso().errores"
-        [aviso]="caso().aviso"
-        [enviando]="caso().enviando"
-        (guardar)="agregarCaso($event)"
-        (cancelar)="cerrarFormularioCaso()"
-      />
-    }
-  </section>
-
-  <section class="tarjeta" aria-labelledby="titulo-nueva-pregunta">
-    <h2 id="titulo-nueva-pregunta">Agregar pregunta</h2>
-    <app-formulario-pregunta
-      [errores]="pregunta().errores"
-      [aviso]="pregunta().aviso"
-      [enviando]="pregunta().enviando"
-      (guardar)="agregarPregunta($event)"
-    />
-    <app-aviso [mensaje]="pregunta().exito" tipo="info" />
-  </section>
-
-  <section class="tarjeta" aria-labelledby="titulo-asignacion">
+  <section class="tarjeta panel-asignacion" id="asignacion" #panelAsignacion tabindex="-1" aria-labelledby="titulo-asignacion">
     <h2 id="titulo-asignacion">Asignar a candidatos</h2>
     <app-aviso [mensaje]="errorCandidatos()" />
     <app-selector-candidatos
@@ -69,5 +42,10 @@
       (asignar)="asignar($event)"
     />
     <app-aviso [mensaje]="asignacion().exito" tipo="info" />
+  </section>
+
+  <section aria-labelledby="titulo-preguntas">
+    <h2 id="titulo-preguntas">Preguntas</h2>
+    <app-lista-preguntas [preguntas]="assessment.preguntas" />
   </section>
 }

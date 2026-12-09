@@ -24,7 +24,10 @@ import { TablaAssessments } from '../tabla-assessments/tabla-assessments';
       @if (lista.length > 0) {
         <app-tabla-assessments [assessments]="lista" />
       } @else {
-        <p class="vacio">Aún no hay assessments creados.</p>
+        <p class="vacio">
+          Aún no hay assessments creados.
+          <a routerLink="/administracion/assessments/nuevo">Crear el primer assessment</a>
+        </p>
       }
     }
   `,
@@ -33,12 +36,13 @@ import { TablaAssessments } from '../tabla-assessments/tabla-assessments';
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-4); }
     h1 { font-size: 1.75rem; }
     .crear {
-      display: inline-flex; align-items: center; gap: var(--espacio-3); min-height: 44px; padding: 0 var(--espacio-5);
+      display: inline-flex; align-items: center; gap: var(--espacio-3); min-height: 52px; padding: 0 var(--espacio-6); font-size: 1.05rem;
       border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md); background: var(--color-marino-800);
       color: #fff; font-weight: 600; text-decoration: none;
     }
     .tenue, .vacio { color: var(--color-texto-suave); }
-    .vacio { padding: var(--espacio-6); text-align: center; background: var(--color-superficie); border-radius: var(--radio-lg); }
+    .vacio { display: grid; gap: var(--espacio-3); padding: var(--espacio-6); text-align: center; background: var(--color-superficie); border-radius: var(--radio-lg); }
+    .vacio a { color: var(--color-marino-800); font-weight: 600; }
   `,
 })
 export class PaginaAssessments {

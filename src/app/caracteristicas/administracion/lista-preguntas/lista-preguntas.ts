@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { LENGUAJES, Pregunta } from '../modelos';
+import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { LENGUAJES, LenguajePregunta, Pregunta, nombreLenguaje } from '../modelos';
 
 @Component({
   selector: 'app-lista-preguntas',
@@ -36,14 +36,28 @@ import { LENGUAJES, Pregunta } from '../modelos';
             </li>
           }
         </ul>
-        <button
-          type="button"
-          class="agregar-caso"
-          [attr.aria-label]="'Agregar caso de prueba a la pregunta ' + pregunta.orden"
-          (click)="agregarCaso.emit(pregunta.id)"
-        >
-          Agregar caso de prueba
-        </button>
+        <div class="plantillas">
+          <h4>Plantilla de código</h4>
+          <div class="lenguajes-plantilla">
+            @for (lenguaje of pregunta.lenguajes; track lenguaje.id) {
+              <button
+                type="button"
+                class="ver-plantilla"
+                [attr.aria-expanded]="estaAbierta(pregunta, lenguaje)"
+                (click)="alternar(pregunta, lenguaje)"
+              >
+                {{ nombre(lenguaje.id) }}
+              </button>
+            }
+          </div>
+          @if (abierta(pregunta); as lenguaje) {
+            @if (lenguaje.plantillaCodigo !== null) {
+              <pre class="plantilla">{{ lenguaje.plantillaCodigo }}</pre>
+            } @else {
+              <p class="sin-plantilla">Sin plantilla definida: el candidato verá la plantilla genérica de {{ nombre(lenguaje.id) }}.</p>
+            }
+          }
+        </div>
       </article>
     }
   `,
@@ -64,21 +78,45 @@ import { LENGUAJES, Pregunta } from '../modelos';
     dl { display: grid; grid-template-columns: auto 1fr; gap: var(--espacio-1) var(--espacio-3); margin: 0; }
     dt { color: var(--color-texto-suave); }
     dd { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .agregar-caso {
-      justify-self: start; min-height: 44px; padding: 0 var(--espacio-5); border: 1.5px solid var(--color-marino-800);
-      border-radius: var(--radio-md); background: var(--color-superficie); color: var(--color-marino-800); font-weight: 600; cursor: pointer;
+    h4 { font-size: 0.95rem; margin-bottom: var(--espacio-2); }
+    .lenguajes-plantilla { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+    .ver-plantilla {
+      min-height: 44px; padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
+      background: var(--color-superficie); color: var(--color-marino-800); font-weight: 600; cursor: pointer;
     }
-    .agregar-caso:hover { background: var(--color-marino-50); }
+    .ver-plantilla:hover, .ver-plantilla[aria-expanded='true'] { background: var(--color-marino-50); }
+    .plantilla { margin: var(--espacio-3) 0 0; padding: var(--espacio-3); overflow-x: auto; background: var(--color-marino-50); border-radius: var(--radio-md); font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .sin-plantilla { margin-top: var(--espacio-3); color: var(--color-texto-suave); }
   `,
 })
 export class ListaPreguntas {
   readonly preguntas = input.required<Pregunta[]>();
-  readonly agregarCaso = output<string>();
+  /** Plantilla abierta por pregunta: id de la pregunta -> id del lenguaje. */
+  private readonly abiertas = signal<Record<string, number>>({});
+
+  protected nombre(idLenguaje: number): string {
+    return nombreLenguaje(idLenguaje);
+  }
 
   protected lenguajes(pregunta: Pregunta): string {
-    return LENGUAJES.filter((l) => pregunta.lenguajes.includes(l.id))
+    return LENGUAJES.filter((l) => pregunta.lenguajes.some((x) => x.id === l.id))
       .map((l) => l.nombre)
       .join(', ');
+  }
+
+  protected estaAbierta(pregunta: Pregunta, lenguaje: LenguajePregunta): boolean {
+    return this.abiertas()[pregunta.id] === lenguaje.id;
+  }
+
+  protected abierta(pregunta: Pregunta): LenguajePregunta | undefined {
+    return pregunta.lenguajes.find((l) => l.id === this.abiertas()[pregunta.id]);
+  }
+
+  protected alternar(pregunta: Pregunta, lenguaje: LenguajePregunta): void {
+    this.abiertas.update((previo) => {
+      const { [pregunta.id]: actual, ...resto } = previo;
+      return actual === lenguaje.id ? resto : { ...resto, [pregunta.id]: lenguaje.id };
+    });
   }
 
   /** RN-002: cada pregunta necesita al menos un caso visible y uno oculto. */

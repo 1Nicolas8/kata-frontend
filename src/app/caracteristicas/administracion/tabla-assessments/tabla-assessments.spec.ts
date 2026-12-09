@@ -19,7 +19,7 @@ describe('TablaAssessments', () => {
   it('HU-R1-004 · Listado de assessments: nombre, tiempo límite, preguntas registradas sobre definidas y estado', () => {
     const el = crear();
     const encabezados = [...el.querySelectorAll('th')].map((t) => t.textContent?.trim());
-    expect(encabezados).toEqual(['Nombre', 'Tiempo límite', 'Preguntas', 'Estado', 'Avance']);
+    expect(encabezados).toEqual(['Nombre', 'Tiempo límite', 'Preguntas', 'Estado', 'Avance', 'Acciones']);
     const filas = el.querySelectorAll('tbody tr');
     expect(filas.length).toBe(2);
     expect(filas[0].textContent).toContain('Algoritmos');
@@ -39,5 +39,14 @@ describe('TablaAssessments', () => {
   it('el nombre enlaza al detalle del assessment', () => {
     const enlace = crear().querySelector('tbody a')!;
     expect(enlace.getAttribute('href')).toBe('/administracion/assessments/a1');
+  });
+
+  it('cada fila ofrece la acción rápida «Asignar», que lleva al panel de asignación del detalle', () => {
+    const el = crear();
+    const acciones = [...el.querySelectorAll<HTMLAnchorElement>('tbody a.asignar')];
+    expect(acciones.map((a) => a.textContent!.trim())).toEqual(['Asignar', 'Asignar']);
+    expect(acciones[0].getAttribute('href')).toBe('/administracion/assessments/a1#asignacion');
+    expect(acciones[1].getAttribute('href')).toBe('/administracion/assessments/a2#asignacion');
+    expect(acciones[0].getAttribute('aria-label')).toBe('Asignar el assessment Algoritmos');
   });
 });
