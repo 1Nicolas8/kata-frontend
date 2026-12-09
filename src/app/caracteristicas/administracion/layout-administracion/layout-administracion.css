@@ -1,0 +1,27 @@
+:host { display: grid; grid-template-columns: 224px 1fr; min-height: 100vh; }
+
+.lateral {
+  display: flex; flex-direction: column; gap: var(--espacio-4); padding: var(--espacio-4);
+  background: var(--color-marino-800); color: #fff;
+}
+.logotipo {
+  padding: var(--espacio-3) var(--espacio-2) var(--espacio-5); border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em;
+}
+nav { display: grid; gap: var(--espacio-1); flex: 1; align-content: start; }
+nav a {
+  display: flex; align-items: center; gap: var(--espacio-3); padding: var(--espacio-3);
+  border-radius: var(--radio-md); color: #dbe4fa; text-decoration: none; font-weight: 500;
+}
+nav a:hover { background: rgba(255, 255, 255, 0.08); }
+nav a.activo { background: var(--color-marino-600); color: #fff; }
+app-menu-usuario { padding-top: var(--espacio-3); border-top: 1px solid rgba(255, 255, 255, 0.12); }
+
+.contenido { padding: var(--espacio-6); min-width: 0; }
+
+@media (max-width: 800px) {
+  :host { grid-template-columns: 1fr; }
+  .lateral { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .logotipo { border: 0; padding: 0; }
+  nav { display: flex; flex: 1; }
+}
