@@ -62,4 +62,22 @@ describe('MenuUsuario', () => {
     f.detectChanges();
     expect(el.querySelector('[role="menu"]')).toBeNull();
   });
+
+  it('muestra el rol cuando se indica', () => {
+    const { f, el } = crear();
+    f.componentRef.setInput('rol', 'Administrador');
+    f.detectChanges();
+    expect(el.querySelector('.rol')!.textContent).toContain('Administrador');
+  });
+
+  it('en modo compacto solo muestra el avatar y conserva el nombre accesible', () => {
+    const { f, el, disparador } = crear();
+    f.componentRef.setInput('rol', 'Administrador');
+    f.componentRef.setInput('compacto', true);
+    f.detectChanges();
+    expect(el.querySelector('.avatar')).not.toBeNull();
+    expect(el.querySelector('.datos-usuario')).toBeNull();
+    expect(disparador().getAttribute('aria-label')).toBe('Menú de usuario: Juan Pérez');
+    expect(disparador().getAttribute('title')).toBe('Juan Pérez');
+  });
 });
