@@ -16,4 +16,40 @@ describe('plantillas iniciales', () => {
   it('devuelve una plantilla vacía para un lenguaje desconocido', () => {
     expect(plantillaInicial(99)).toBe('');
   });
+
+  it('las plantillas son retos completos: función solution y lectura de la entrada estándar', () => {
+    expect(plantillaInicial(2)).toBe(
+      [
+        'function solution(entrada) {',
+        '  // Escribe tu solución aquí',
+        "  return '';",
+        '}',
+        '',
+        "const datos = require('fs').readFileSync(0, 'utf8').trim();",
+        'console.log(solution(datos));',
+        '',
+      ].join('\n'),
+    );
+    expect(plantillaInicial(3)).toBe(
+      [
+        'import sys',
+        '',
+        '',
+        'def solution(entrada):',
+        '    # Escribe tu solución aquí',
+        '    pass',
+        '',
+        '',
+        'print(solution(sys.stdin.read().strip()))',
+        '',
+      ].join('\n'),
+    );
+    const java = plantillaInicial(1);
+    expect(java).toContain('public class Main {');
+    expect(java).toContain('public static String solution(String entrada) {');
+    expect(java).toContain('        // Escribe tu solución aquí\n        return "";');
+    expect(java).toContain('new Scanner(System.in).useDelimiter("\\A");');
+    expect(java).toContain('System.out.println(solution(entrada));');
+    expect(java.endsWith('}\n')).toBe(true);
+  });
 });

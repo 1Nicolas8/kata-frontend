@@ -65,14 +65,37 @@ describe('PasoPreguntas', () => {
     expect(el.querySelector('app-editor-pregunta h3')!.textContent).toContain('Pregunta 1');
   });
 
-  it('HU-R1-006 · Casos mínimos por pregunta: cada pregunta muestra si está completa o qué le falta', () => {
+  it('HU-R1-006 · Casos mínimos por pregunta: cada pregunta muestra una insignia corta Completa o Incompleta, sin la lista de faltantes', () => {
     const incompleta = { ...completa('Resta'), lenguajes: [], casos: [] };
     const { items } = crear([completa('Suma'), incompleta]);
     expect(items()[0].querySelector('.estado')!.textContent!.trim()).toBe('Completa');
     expect(items()[0].querySelector('.estado')!.classList).toContain('completa');
     const estado = items()[1].querySelector('.estado')!;
-    expect(estado.textContent!.trim()).toBe('Faltan: al menos un lenguaje, al menos un caso visible, al menos un caso oculto');
+    expect(estado.textContent!.trim()).toBe('Incompleta');
     expect(estado.classList).toContain('incompleta');
+    expect(items()[1].textContent).not.toContain('Faltan');
+  });
+
+  it('el título ocupa una sola línea con elipsis y los iconos de acciones van en una fila propia', () => {
+    const { items } = crear([completa('Suma')]);
+    const nombre = items()[0].querySelector('.nombre')!;
+    expect(nombre.getAttribute('title')).toContain('Suma');
+    expect(items()[0].querySelector('.acciones')!.querySelectorAll('app-boton-icono')).toHaveLength(4);
+  });
+
+  it('la pregunta recién agregada no muestra en el editor el recuadro de lo que falta, salvo si ya se intentó avanzar', () => {
+    const { f, el } = crear([crearPreguntaVacia()]);
+    expect(el.querySelector('.resumen')).toBeNull();
+    f.componentRef.setInput('intentoAvanzar', true);
+    f.detectChanges();
+    expect(el.querySelector('.resumen')!.textContent).toContain('Falta:');
+  });
+
+  it('el editor no lleva tarjeta propia: sin fondo, sombra ni borde dentro de la tarjeta del paso', () => {
+    const { el } = crear([completa('Suma')]);
+    const editor = el.querySelector<HTMLElement>('section.editor')!;
+    expect(editor.classList).toContain('editor');
+    expect(el.querySelector('aside')!.classList).toContain('lateral');
   });
 
   it('seleccionar otra pregunta emite su clave', () => {

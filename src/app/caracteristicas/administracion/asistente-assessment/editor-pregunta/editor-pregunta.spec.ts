@@ -51,25 +51,55 @@ describe('EditorPregunta', () => {
     expect(emitidos).toHaveLength(3);
   });
 
-  it('ofrece tarjetas conmutables para Java, JavaScript y Python con los ids del catálogo', () => {
+  it('ofrece chips conmutables para Java, JavaScript y Python con los ids del catálogo y aria-pressed', () => {
     const { el } = crear();
-    const tarjetas = [...el.querySelectorAll<HTMLInputElement>('fieldset#pregunta-lenguajes input[type="checkbox"]')];
-    expect(tarjetas.map((t) => t.id)).toEqual(['lenguaje-1', 'lenguaje-2', 'lenguaje-3']);
-    expect(el.querySelector('label[for="lenguaje-1"]')!.textContent).toContain('Java');
-    expect(el.querySelector('label[for="lenguaje-2"]')!.textContent).toContain('JavaScript');
-    expect(el.querySelector('label[for="lenguaje-3"]')!.textContent).toContain('Python');
+    const chips = [...el.querySelectorAll<HTMLButtonElement>('fieldset#pregunta-lenguajes button')];
+    expect(chips.map((t) => t.id)).toEqual(['lenguaje-1', 'lenguaje-2', 'lenguaje-3']);
+    expect(chips.map((t) => t.textContent!.trim())).toEqual(['Java', 'JavaScript', 'Python']);
+    expect(chips.map((t) => t.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false']);
     expect(el.querySelector('fieldset#pregunta-lenguajes legend')!.textContent).toContain('Lenguajes permitidos');
+  });
+
+  it('el chip activo marca aria-pressed y muestra un icono de check; el inactivo no', () => {
+    const { el } = crear(completa());
+    const chip = (id: number) => el.querySelector<HTMLButtonElement>(`#lenguaje-${id}`)!;
+    expect(chip(1).getAttribute('aria-pressed')).toBe('true');
+    expect(chip(1).querySelector('app-icono')).not.toBeNull();
+    expect(chip(2).getAttribute('aria-pressed')).toBe('false');
+    expect(chip(2).querySelector('app-icono')).toBeNull();
   });
 
   it('HU-R1-005 · Campos obligatorios: activar y desactivar un lenguaje lo agrega y lo quita, en orden de catálogo', () => {
     const { el, emitidos, f } = crear();
-    el.querySelector<HTMLInputElement>('#lenguaje-3')!.click();
+    el.querySelector<HTMLButtonElement>('#lenguaje-3')!.click();
     f.detectChanges();
-    el.querySelector<HTMLInputElement>('#lenguaje-1')!.click();
+    el.querySelector<HTMLButtonElement>('#lenguaje-1')!.click();
     f.detectChanges();
     expect(emitidos.at(-1)!.lenguajes).toEqual([1, 3]);
-    el.querySelector<HTMLInputElement>('#lenguaje-3')!.click();
+    el.querySelector<HTMLButtonElement>('#lenguaje-3')!.click();
     expect(emitidos.at(-1)!.lenguajes).toEqual([1]);
+  });
+
+  it('HU-R1-005 · Plantilla de código por lenguaje: al activar un lenguaje se precarga su plantilla base', () => {
+    const { el, f, emitidos } = crear();
+    el.querySelector<HTMLButtonElement>('#lenguaje-2')!.click();
+    f.detectChanges();
+    expect(emitidos.at(-1)!.plantillas[2]).toBe(plantillaInicial(2));
+    expect(el.querySelector<HTMLTextAreaElement>('textarea#plantilla-2')!.value).toBe(plantillaInicial(2));
+  });
+
+  it('al activar un lenguaje con plantilla ya escrita no la sobrescribe, y desactivar y reactivar no pierde lo escrito', () => {
+    const { el, f, escribir, emitidos } = crear({ ...completa(), plantillas: { 1: 'mi código' } });
+    expect(emitidos).toHaveLength(0);
+    escribir('plantilla-1', 'class Main {}');
+    el.querySelector<HTMLButtonElement>('#lenguaje-1')!.click();
+    f.detectChanges();
+    expect(emitidos.at(-1)!.lenguajes).toEqual([3]);
+    el.querySelector<HTMLButtonElement>('#lenguaje-1')!.click();
+    f.detectChanges();
+    expect(emitidos.at(-1)!.lenguajes).toEqual([1, 3]);
+    expect(emitidos.at(-1)!.plantillas[1]).toBe('class Main {}');
+    expect(el.querySelector<HTMLTextAreaElement>('textarea#plantilla-1')!.value).toBe('class Main {}');
   });
 
   it('HU-R1-005 · Plantilla de código por lenguaje: una pestaña por lenguaje activado, con el primero seleccionado', () => {
@@ -82,6 +112,7 @@ describe('EditorPregunta', () => {
     expect(el.querySelector('textarea#plantilla-3')).toBeNull();
     expect(el.querySelector('label[for="plantilla-1"]')!.textContent).toContain('Plantilla de Java');
     expect(area.getAttribute('spellcheck')).toBe('false');
+    expect(area.getAttribute('rows')).toBe('12');
     expect(el.querySelector('[role="tabpanel"]')!.getAttribute('aria-labelledby')).toBe(pestanas()[0].id);
   });
 
@@ -122,22 +153,25 @@ describe('EditorPregunta', () => {
 
   it('si el lenguaje de la pestaña activa se desactiva, pasa a otro lenguaje activado', () => {
     const { el, f, pestanas } = crear(completa());
-    el.querySelector<HTMLInputElement>('#lenguaje-1')!.click();
+    el.querySelector<HTMLButtonElement>('#lenguaje-1')!.click();
     f.detectChanges();
     expect(pestanas().map((p) => p.textContent!.trim())).toEqual(['Python']);
     expect(el.querySelector('textarea#plantilla-3')).not.toBeNull();
   });
 
-  it('HU-R1-005 · Plantilla de código por lenguaje: «Usar plantilla sugerida» rellena el esqueleto del lenguaje', () => {
-    const { el, f, emitidos, pestanas } = crear(completa());
-    const boton = [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === 'Usar plantilla sugerida')!;
-    boton.click();
+  it('HU-R1-005 · Plantilla de código por lenguaje: «Restablecer plantilla» vuelve a la base del lenguaje', () => {
+    const { el, f, emitidos, pestanas, escribir } = crear(completa());
+    const restablecer = () =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === 'Restablecer plantilla')!;
+    expect(el.textContent).not.toContain('Usar plantilla sugerida');
+    escribir('plantilla-1', 'otra cosa');
+    restablecer().click();
     f.detectChanges();
     expect(emitidos.at(-1)!.plantillas[1]).toBe(plantillaInicial(1));
     expect(el.querySelector<HTMLTextAreaElement>('textarea#plantilla-1')!.value).toBe(plantillaInicial(1));
     pestanas()[1].click();
     f.detectChanges();
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === 'Usar plantilla sugerida')!.click();
+    restablecer().click();
     expect(emitidos.at(-1)!.plantillas[3]).toBe(plantillaInicial(3));
   });
 
@@ -153,19 +187,39 @@ describe('EditorPregunta', () => {
     expect(emitidos.at(-1)!.casos).toHaveLength(3);
   });
 
-  it('el resumen de lo que falta es visible y se actualiza', () => {
+  it('una pregunta recién creada no muestra el recuadro de lo que falta', () => {
+    const { el } = crear();
+    expect(el.querySelector('.resumen')).toBeNull();
+  });
+
+  it('el resumen de lo que falta aparece al editar un campo y se actualiza', () => {
     const { resumen, escribir } = crear();
+    escribir('pregunta-titulo', 'Suma');
+    expect(resumen()).toBe('Falta: enunciado, puntaje, al menos un lenguaje, al menos un caso visible, al menos un caso oculto.');
+    escribir('pregunta-descripcion', 'Suma dos números');
+    expect(resumen()).not.toContain('enunciado');
+  });
+
+  it('el resumen aparece desde el primer momento si el usuario ya intentó avanzar', () => {
+    const { f, el, resumen } = crear();
+    f.componentRef.setInput('intentoAvanzar', true);
+    f.detectChanges();
     expect(resumen()).toBe(
       'Falta: título, enunciado, puntaje, al menos un lenguaje, al menos un caso visible, al menos un caso oculto.',
     );
-    escribir('pregunta-titulo', 'Suma');
-    expect(resumen()).not.toContain('título');
+    expect(el.querySelector('.resumen')).not.toBeNull();
   });
 
   it('una pregunta completa lo indica', () => {
     const { el, resumen } = crear(completa());
     expect(resumen()).toBe('La pregunta está completa.');
     expect(el.querySelector('.resumen')!.getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('separa el editor en secciones tituladas: Datos, Lenguajes y plantillas, Casos de prueba', () => {
+    const { el } = crear();
+    const titulos = [...el.querySelectorAll('section > h4')].map((h) => h.textContent!.trim());
+    expect(titulos).toEqual(['Datos', 'Lenguajes y plantillas', 'Casos de prueba']);
   });
 
   it('HU-R1-005 · Puntaje inválido: se informa junto al campo mientras se escribe, no cuando está vacío', () => {

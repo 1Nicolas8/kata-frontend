@@ -144,6 +144,16 @@ describe('PaginaNuevoAssessment', () => {
       expect(el.querySelector<HTMLInputElement>('#nombre')!.value).toBe('Algoritmos');
     });
 
+    it('el recuadro de lo que falta de una pregunta nueva aparece solo tras intentar avanzar del paso de preguntas', async () => {
+      sembrar({ ...borradorCompleto([preguntaCompleta('Suma')]), preguntas: [{ ...preguntaCompleta('Suma'), titulo: '', descripcion: '', puntaje: '', lenguajes: [], casos: [] }] });
+      const { clic, el } = crear();
+      await clic('Siguiente');
+      expect(el.querySelector('app-editor-pregunta .resumen')).toBeNull();
+      await clic('Siguiente');
+      await clic('Anterior');
+      expect(el.querySelector('app-editor-pregunta .resumen')!.textContent).toContain('Falta:');
+    });
+
     it('al ir y volver entre pasos se conservan las preguntas y su edición', async () => {
       sembrar(borradorCompleto());
       const { clic, escribir, el } = crear();

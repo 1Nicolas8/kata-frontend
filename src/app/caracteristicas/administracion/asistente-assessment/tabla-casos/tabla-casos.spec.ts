@@ -39,10 +39,38 @@ describe('TablaCasos', () => {
     expect(el.querySelector('#tabla-casos')!.getAttribute('tabindex')).toBe('-1');
   });
 
-  it('sin casos muestra el estado vacío y el botón para agregar', () => {
+  it('sin casos muestra un bloque vacío con explicación y botones para caso visible y oculto, sin tabla', () => {
     const { el, filas } = crear();
     expect(filas()).toHaveLength(0);
-    expect(el.textContent).toContain('Aún no hay casos de prueba.');
+    expect(el.querySelector('table')).toBeNull();
+    const bloque = el.querySelector('.vacio')!;
+    expect(bloque.textContent).toContain('Aún no hay casos de prueba.');
+    const botones = [...bloque.querySelectorAll('button')].map((b) => b.textContent!.trim());
+    expect(botones).toEqual(['Caso visible', 'Caso oculto']);
+    expect(el.querySelector('button.agregar-caso')).toBeNull();
+    expect(el.querySelector('#tabla-casos')).not.toBeNull();
+  });
+
+  it('HU-R1-006 · Registro de caso de prueba: «+ Caso visible» y «+ Caso oculto» crean el caso con el oculto ya definido', async () => {
+    const { el, f, emitidos } = crear();
+    el.querySelector<HTMLButtonElement>('button.agregar-visible')!.click();
+    f.detectChanges();
+    expect(emitidos[0]).toHaveLength(1);
+    expect(emitidos[0][0].esOculto).toBe(false);
+    f.componentRef.setInput('casos', []);
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('button.agregar-oculto')!.click();
+    f.detectChanges();
+    await f.whenStable();
+    expect(emitidos[1][0].esOculto).toBe(true);
+  });
+
+  it('con casos la tabla mantiene su forma y el interruptor de oculto es un interruptor', () => {
+    const { el } = crear([caso('a', { esOculto: true })]);
+    expect(el.querySelector('.vacio')).toBeNull();
+    const interruptor = el.querySelector<HTMLInputElement>('#caso-oculto-a')!;
+    expect(interruptor.getAttribute('role')).toBe('switch');
+    expect(interruptor.checked).toBe(true);
     expect(el.querySelector('button.agregar-caso')!.textContent).toContain('Agregar caso');
   });
 
@@ -57,9 +85,9 @@ describe('TablaCasos', () => {
   });
 
   it('una fila nueva ya viene enfocada en su entrada', async () => {
-    const { agregar, el, emitidos } = crear();
+    const { agregar, el, emitidos } = crear([caso('a')]);
     await agregar();
-    const nueva = el.querySelector<HTMLTextAreaElement>(`#caso-entrada-${emitidos[0][0].clave}`)!;
+    const nueva = el.querySelector<HTMLTextAreaElement>(`#caso-entrada-${emitidos[0][1].clave}`)!;
     expect(document.activeElement).toBe(nueva);
   });
 
