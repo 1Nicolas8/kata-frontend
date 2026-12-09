@@ -69,7 +69,7 @@ describe('PaginaInicioAdministracion', () => {
     const { el, http } = crear();
     const enlaces = [...el.querySelectorAll('.acciones a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
     expect(enlaces).toEqual([
-      ['Crear assessment', '/administracion/assessments'],
+      ['Crear assessment', '/administracion/assessments/nuevo'],
       ['Registrar candidato', '/administracion/candidatos/nuevo'],
     ]);
     expect(el.textContent).not.toContain('Actividad reciente');
