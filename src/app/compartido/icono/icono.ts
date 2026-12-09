@@ -11,7 +11,13 @@ export type NombreIcono =
   | 'mas'
   | 'usuarioMas'
   | 'flecha'
-  | 'chevron';
+  | 'chevron'
+  | 'flechaArriba'
+  | 'flechaAbajo'
+  | 'duplicar'
+  | 'papelera'
+  | 'menu'
+  | 'cerrar';
 
 const TRAZOS: Record<NombreIcono, string[]> = {
   correo: ['M3 6h18v12H3z', 'M3 7l9 7 9-7'],
@@ -25,6 +31,12 @@ const TRAZOS: Record<NombreIcono, string[]> = {
   usuarioMas: ['M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M3 19a6 6 0 0 1 12 0', 'M19 8v6', 'M16 11h6'],
   flecha: ['M5 12h14', 'M13 6l6 6-6 6'],
   chevron: ['M6 9l6 6 6-6'],
+  flechaArriba: ['M12 19V5', 'M6 11l6-6 6 6'],
+  flechaAbajo: ['M12 5v14', 'M6 13l6 6 6-6'],
+  duplicar: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
+  papelera: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v5', 'M14 11v5'],
+  menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
+  cerrar: ['M6 6l12 12', 'M18 6L6 18'],
 };
 
 @Component({

@@ -45,6 +45,36 @@ app-menu-usuario {
 
 .contenido { flex: 1; min-width: 0; padding: var(--espacio-5) var(--espacio-5) var(--espacio-5) var(--espacio-4); }
 
+/* Móvil (< 640px): barra superior y panel lateral superpuesto. Tablet 640-1023px, escritorio >= 1024px (ver variables.css). */
+@media (min-width: 640px) { .barra-superior, .fondo { display: none; } }
+
+@media (max-width: 639px) {
+  :host { display: block; padding: 0; }
+  .barra-superior {
+    position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--espacio-3);
+    height: 56px; padding: 0 var(--espacio-4); background: var(--color-marino-800); color: #fff;
+  }
+  .logotipo-movil { margin: 0; margin-right: auto; font-size: 1.5rem; font-weight: 800; }
+  .hamburguesa {
+    display: grid; place-items: center; width: var(--alto-control); height: var(--alto-control); background: transparent;
+    border: 0; border-radius: var(--radio-md); color: #fff; cursor: pointer;
+  }
+  .hamburguesa:hover { background: rgba(255, 255, 255, 0.12); }
+  .hamburguesa:focus-visible { outline: none; box-shadow: var(--foco); }
+  .usuario-movil { width: auto; }
+  .fondo { position: fixed; inset: 56px 0 0; z-index: 15; background: rgba(8, 26, 74, 0.5); }
+  .lateral {
+    display: none; position: fixed; top: 56px; left: 0; bottom: 0; z-index: 20; width: min(320px, 85vw); height: auto;
+    border-radius: 0 var(--radio-lg) var(--radio-lg) 0; padding: var(--espacio-4); align-items: stretch; transition: none;
+  }
+  .lateral.abierto { display: flex; }
+  .lateral .cabecera, .lateral app-menu-usuario { display: none; }
+  .lateral.comprimida nav a { justify-content: flex-start; padding-inline: var(--espacio-4); }
+  .lateral.comprimida .etiqueta { display: inline; }
+  nav a { min-height: var(--alto-control); }
+  .contenido { padding: var(--espacio-4); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lateral, .alternar app-icono { transition: none; }
 }

@@ -11,6 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { BotonIcono } from '../../../../compartido/boton-icono/boton-icono';
 import { DialogoConfirmacion } from '../../../../compartido/dialogo-confirmacion/dialogo-confirmacion';
 import {
   BorradorPregunta,
@@ -21,12 +22,13 @@ import {
   faltantesDePregunta,
   moverPregunta,
 } from '../borrador';
+import { Icono } from '../../../../compartido/icono/icono';
 import { EditorPregunta } from '../editor-pregunta/editor-pregunta';
 
 /** Paso 2 del asistente: lista de preguntas a la izquierda y editor de la seleccionada a la derecha. */
 @Component({
   selector: 'app-paso-preguntas',
-  imports: [DialogoConfirmacion, EditorPregunta],
+  imports: [BotonIcono, DialogoConfirmacion, EditorPregunta, Icono],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 tabindex="-1">Preguntas</h2>
@@ -51,16 +53,16 @@ import { EditorPregunta } from '../editor-pregunta/editor-pregunta';
                   <span class="estado completa">Completa</span>
                 }
               </button>
-              <div class="acciones">
-                <button type="button" class="subir" [attr.aria-label]="'Subir pregunta ' + (i + 1)" [disabled]="primera" (click)="mover(pregunta, -1)">Subir</button>
-                <button type="button" class="bajar" [attr.aria-label]="'Bajar pregunta ' + (i + 1)" [disabled]="ultima" (click)="mover(pregunta, 1)">Bajar</button>
-                <button type="button" class="duplicar" [attr.aria-label]="'Duplicar pregunta ' + (i + 1)" [disabled]="llena()" (click)="duplicar(pregunta)">Duplicar</button>
-                <button type="button" class="eliminar" [attr.aria-label]="'Eliminar pregunta ' + (i + 1)" (click)="porEliminar.set(pregunta)">Eliminar</button>
+              <div class="acciones" role="group" aria-label="Acciones de la pregunta">
+                <app-boton-icono icono="flechaArriba" [etiqueta]="'Subir pregunta ' + (i + 1)" [deshabilitado]="primera" (pulsar)="mover(pregunta, -1)" />
+                <app-boton-icono icono="flechaAbajo" [etiqueta]="'Bajar pregunta ' + (i + 1)" [deshabilitado]="ultima" (pulsar)="mover(pregunta, 1)" />
+                <app-boton-icono icono="duplicar" [etiqueta]="'Duplicar pregunta ' + (i + 1)" [deshabilitado]="llena()" (pulsar)="duplicar(pregunta)" />
+                <app-boton-icono icono="papelera" [peligro]="true" [etiqueta]="'Eliminar pregunta ' + (i + 1)" (pulsar)="porEliminar.set(pregunta)" />
               </div>
             </li>
           }
         </ol>
-        <button type="button" id="agregar-pregunta" class="agregar" [disabled]="llena()" (click)="agregar()">Agregar pregunta</button>
+        <button type="button" id="agregar-pregunta" class="agregar" [disabled]="llena()" (click)="agregar()"><app-icono nombre="mas" />Agregar pregunta</button>
         @if (llena()) {
           <p class="vacio">Máximo {{ maximo }} preguntas por assessment.</p>
         }
@@ -85,34 +87,33 @@ import { EditorPregunta } from '../editor-pregunta/editor-pregunta';
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-4); }
-    h2 { font-size: 1.25rem; }
     h2:focus { outline: 0; }
-    .cuerpo { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: var(--espacio-5); align-items: start; }
+    .cuerpo { display: grid; grid-template-columns: 1fr; gap: var(--espacio-4); align-items: start; }
     aside { display: grid; gap: var(--espacio-3); }
     .vacio { margin: 0; color: var(--color-texto-suave); }
     .lista { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
-    li { display: grid; gap: var(--espacio-1); padding: var(--espacio-2); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); background: var(--color-superficie); }
+    li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--espacio-1); padding: var(--espacio-2); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); background: var(--color-superficie); }
     li.activa { border-color: var(--color-marino-800); box-shadow: var(--sombra-tarjeta); }
-    .seleccionar { display: grid; gap: var(--espacio-1); min-height: 44px; padding: var(--espacio-2); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radio-sm); }
+    .seleccionar { display: grid; gap: var(--espacio-1); min-height: var(--alto-control); padding: var(--espacio-2); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radio-sm); }
     .nombre { font-weight: 600; overflow-wrap: anywhere; }
-    .estado { font-size: 0.85rem; }
+    .estado { font-size: var(--texto-minimo); }
     .estado.completa { color: var(--color-exito); }
     .estado.incompleta { color: var(--color-error); }
-    .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-1); }
-    .acciones button {
-      min-height: 36px; padding: 0 var(--espacio-3); border: 1.5px solid var(--color-borde); border-radius: var(--radio-sm);
-      background: var(--color-superficie); color: var(--color-marino-800); font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    .acciones { display: flex; flex-wrap: nowrap; gap: var(--espacio-1); }
+    @media (max-width: 639px) {
+      li { grid-template-columns: 1fr; }
+      .acciones { justify-content: flex-end; }
     }
-    .acciones button:hover:not(:disabled) { background: var(--color-marino-50); }
-    .acciones button:disabled, .agregar:disabled { opacity: 0.5; cursor: not-allowed; }
-    .acciones .eliminar { color: var(--color-error); }
+    .agregar:disabled { opacity: 0.5; cursor: not-allowed; }
     .agregar {
-      min-height: 44px; padding: 0 var(--espacio-5); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--espacio-2);
+      min-height: var(--alto-control); padding: 0 var(--espacio-5); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
       background: var(--color-marino-800); color: #fff; font-weight: 600; cursor: pointer;
     }
     .editor { padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); min-width: 0; }
     .editor:empty { display: none; }
-    @media (max-width: 900px) { .cuerpo { grid-template-columns: 1fr; } }
+    @media (max-width: 639px) { .editor { padding: var(--espacio-4); } .agregar { width: 100%; } }
+    @media (min-width: 1024px) { .cuerpo { grid-template-columns: minmax(240px, 320px) 1fr; gap: var(--espacio-5); } }
   `,
 })
 export class PasoPreguntas {
