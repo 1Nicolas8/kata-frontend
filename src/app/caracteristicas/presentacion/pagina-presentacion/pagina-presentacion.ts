@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { MenuUsuario } from '../../../compartido/menu-usuario/menu-usuario';
 import { SesionServicio } from '../../../nucleo/sesion.servicio';
 import { AutenticacionServicio } from '../../autenticacion/autenticacion.servicio';
 
 @Component({
   selector: 'app-pagina-presentacion',
-  imports: [MenuUsuario],
+  imports: [MenuUsuario, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="barra">
       <p class="logotipo">Kata</p>
       <app-menu-usuario [nombre]="sesion.usuario()?.nombre ?? ''" direccion="abajo" (cerrarSesion)="autenticacion.cerrarSesion()" />
     </header>
-    <main class="contenido"></main>
+    <main class="contenido"><router-outlet /></main>
   `,
   styles: `
     .barra {
@@ -21,6 +22,7 @@ import { AutenticacionServicio } from '../../autenticacion/autenticacion.servici
     }
     .logotipo { font-size: 1.5rem; font-weight: 800; }
     app-menu-usuario { min-width: 200px; }
+    .contenido { max-width: 1280px; margin: 0 auto; padding: var(--espacio-5); }
   `,
 })
 export class PaginaPresentacion {
