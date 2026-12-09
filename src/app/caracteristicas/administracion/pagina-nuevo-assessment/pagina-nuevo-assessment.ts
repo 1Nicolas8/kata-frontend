@@ -57,6 +57,7 @@ export class PaginaNuevoAssessment {
   protected readonly paso = signal<Paso>(1);
   protected readonly preguntaActiva = signal<string | null>(this.recuperado?.preguntas[0]?.clave ?? null);
   protected readonly mostrarErroresPaso1 = signal(false);
+  protected readonly intentoAvanzarPaso2 = signal(false);
   protected readonly guardando = signal(false);
   protected readonly errorServidor = signal<string | null>(null);
   protected readonly faltantesServidor = signal<string[]>([]);
@@ -81,6 +82,7 @@ export class PaginaNuevoAssessment {
     this.borrador.set({ ...BORRADOR_VACIO });
     this.preguntaActiva.set(null);
     this.mostrarErroresPaso1.set(false);
+    this.intentoAvanzarPaso2.set(false);
     this.avisoRecuperado.set(false);
   }
 
@@ -95,6 +97,7 @@ export class PaginaNuevoAssessment {
       }
       this.irAPaso(2);
     } else if (this.paso() === 2) {
+      this.intentoAvanzarPaso2.set(true);
       this.irAPaso(3);
     }
   }

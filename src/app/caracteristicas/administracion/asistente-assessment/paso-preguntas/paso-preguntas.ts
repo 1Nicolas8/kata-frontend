@@ -33,7 +33,7 @@ import { EditorPregunta } from '../editor-pregunta/editor-pregunta';
   template: `
     <h2 tabindex="-1">Preguntas</h2>
     <div class="cuerpo">
-      <aside aria-label="Lista de preguntas">
+      <aside class="lateral" aria-label="Lista de preguntas">
         @if (preguntas().length === 0) {
           <p class="vacio">Aún no hay preguntas. Agrega la primera para empezar.</p>
         }
@@ -46,9 +46,9 @@ import { EditorPregunta } from '../editor-pregunta/editor-pregunta';
                 [attr.aria-current]="pregunta.clave === actual()?.clave ? 'true' : null"
                 (click)="seleccionar.emit(pregunta.clave)"
               >
-                <span class="nombre">Pregunta {{ i + 1 }} · {{ pregunta.titulo.trim() === '' ? 'Sin título' : pregunta.titulo }}</span>
-                @if (faltantes(pregunta); as faltan) {
-                  <span class="estado incompleta">Faltan: {{ faltan }}</span>
+                <span class="nombre" [attr.title]="'Pregunta ' + (i + 1) + ' · ' + tituloDe(pregunta)">Pregunta {{ i + 1 }} · {{ tituloDe(pregunta) }}</span>
+                @if (esIncompleta(pregunta)) {
+                  <span class="estado incompleta">Incompleta</span>
                 } @else {
                   <span class="estado completa">Completa</span>
                 }
@@ -70,7 +70,7 @@ import { EditorPregunta } from '../editor-pregunta/editor-pregunta';
 
       <section class="editor" aria-label="Editor de la pregunta seleccionada">
         @if (actual(); as pregunta) {
-          <app-editor-pregunta [pregunta]="pregunta" [numero]="numeroActual()" (cambio)="reemplazar($event)" />
+          <app-editor-pregunta [pregunta]="pregunta" [numero]="numeroActual()" [intentoAvanzar]="intentoAvanzar()" (cambio)="reemplazar($event)" />
         }
       </section>
     </div>
@@ -87,39 +87,39 @@ import { EditorPregunta } from '../editor-pregunta/editor-pregunta';
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-4); }
-    h2:focus { outline: 0; }
     .cuerpo { display: grid; grid-template-columns: 1fr; gap: var(--espacio-4); align-items: start; }
     aside { display: grid; gap: var(--espacio-3); }
     .vacio { margin: 0; color: var(--color-texto-suave); }
     .lista { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
-    li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--espacio-1); padding: var(--espacio-2); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); background: var(--color-superficie); }
-    li.activa { border-color: var(--color-marino-800); box-shadow: var(--sombra-tarjeta); }
-    .seleccionar { display: grid; gap: var(--espacio-1); min-height: var(--alto-control); padding: var(--espacio-2); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radio-sm); }
-    .nombre { font-weight: 600; overflow-wrap: anywhere; }
-    .estado { font-size: var(--texto-minimo); }
-    .estado.completa { color: var(--color-exito); }
-    .estado.incompleta { color: var(--color-error); }
-    .acciones { display: flex; flex-wrap: nowrap; gap: var(--espacio-1); }
-    @media (max-width: 639px) {
-      li { grid-template-columns: 1fr; }
-      .acciones { justify-content: flex-end; }
-    }
+    li { display: grid; gap: var(--espacio-1); padding: var(--espacio-2); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); }
+    li.activa { border-color: var(--color-marino-800); background: var(--color-marino-50); }
+    .seleccionar { display: grid; gap: var(--espacio-1); min-width: 0; min-height: var(--alto-control); padding: var(--espacio-2); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radio-sm); }
+    .nombre { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .estado { justify-self: start; padding: 1px var(--espacio-2); border-radius: 999px; font-size: var(--texto-minimo); font-weight: 600; }
+    .estado.completa { background: var(--color-exito-fondo); color: var(--color-exito); }
+    .estado.incompleta { background: var(--color-error-fondo); color: var(--color-error); }
+    .acciones { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: var(--espacio-1); }
     .agregar:disabled { opacity: 0.5; cursor: not-allowed; }
     .agregar {
       display: inline-flex; align-items: center; justify-content: center; gap: var(--espacio-2);
       min-height: var(--alto-control); padding: 0 var(--espacio-5); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
       background: var(--color-marino-800); color: #fff; font-weight: 600; cursor: pointer;
     }
-    .editor { padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); min-width: 0; }
+    .editor { min-width: 0; }
     .editor:empty { display: none; }
-    @media (max-width: 639px) { .editor { padding: var(--espacio-4); } .agregar { width: 100%; } }
-    @media (min-width: 1024px) { .cuerpo { grid-template-columns: minmax(240px, 320px) 1fr; gap: var(--espacio-5); } }
+    @media (max-width: 639px) { .agregar { width: 100%; } }
+    @media (min-width: 1024px) {
+      .cuerpo { grid-template-columns: 320px minmax(0, 1fr); gap: var(--espacio-5); }
+      .lateral { position: sticky; top: var(--espacio-4); max-height: calc(100vh - 2 * var(--espacio-4)); overflow-y: auto; }
+    }
   `,
 })
 export class PasoPreguntas {
   readonly preguntas = input.required<BorradorPregunta[]>();
   /** Clave de la pregunta seleccionada; si no existe se muestra la primera. */
   readonly seleccionada = input<string | null>(null);
+  /** Se activa cuando el usuario ya intentó avanzar del paso: el editor muestra de inmediato lo que falta. */
+  readonly intentoAvanzar = input(false);
   readonly cambio = output<BorradorPregunta[]>();
   readonly seleccionar = output<string>();
 
@@ -149,10 +149,12 @@ export class PasoPreguntas {
     return this.preguntas().findIndex((p) => p.clave === pregunta.clave);
   }
 
-  protected faltantes(pregunta: BorradorPregunta): string {
-    return faltantesDePregunta(pregunta)
-      .map((f) => f.etiqueta)
-      .join(', ');
+  protected tituloDe(pregunta: BorradorPregunta): string {
+    return pregunta.titulo.trim() === '' ? 'Sin título' : pregunta.titulo;
+  }
+
+  protected esIncompleta(pregunta: BorradorPregunta): boolean {
+    return faltantesDePregunta(pregunta).length > 0;
   }
 
   protected agregar(): void {

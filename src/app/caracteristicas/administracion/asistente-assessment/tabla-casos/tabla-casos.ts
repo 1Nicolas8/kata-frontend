@@ -10,6 +10,15 @@ import { BorradorCaso, crearCasoVacio } from '../borrador';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div id="tabla-casos" tabindex="-1" class="contenedor">
+      @if (casos().length === 0) {
+        <div class="vacio">
+          <p>Aún no hay casos de prueba. Agrega al menos un caso visible y uno oculto para que la pregunta quede completa.</p>
+          <div class="vacio-acciones">
+            <button type="button" class="agregar-visible" (click)="agregar(false)"><app-icono nombre="mas" />Caso visible</button>
+            <button type="button" class="agregar-oculto" (click)="agregar(true)"><app-icono nombre="mas" />Caso oculto</button>
+          </div>
+        </div>
+      } @else {
       <table>
         <thead>
           <tr>
@@ -60,11 +69,11 @@ import { BorradorCaso, crearCasoVacio } from '../borrador';
           }
         </tbody>
       </table>
-      @if (casos().length === 0) {
-        <p class="vacio">Aún no hay casos de prueba.</p>
       }
     </div>
-    <button type="button" class="agregar-caso" (click)="agregar()"><app-icono nombre="mas" />Agregar caso</button>
+    @if (casos().length > 0) {
+      <button type="button" class="agregar-caso" (click)="agregar(false)"><app-icono nombre="mas" />Agregar caso</button>
+    }
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-3); }
@@ -81,8 +90,27 @@ import { BorradorCaso, crearCasoVacio } from '../borrador';
     }
     textarea:focus { outline: 0; border-color: var(--color-marino-700); box-shadow: var(--foco); }
     .oculto { white-space: nowrap; }
-    .oculto input { width: 1.1rem; height: 1.1rem; margin-right: var(--espacio-2); accent-color: var(--color-marino-800); vertical-align: middle; }
-    .vacio { margin: var(--espacio-3) 0 0; color: var(--color-texto-suave); }
+    .oculto input[role='switch'] {
+      appearance: none; position: relative; width: 2.25rem; height: 1.25rem; margin: 0 var(--espacio-2) 0 0; border-radius: 999px;
+      background: var(--color-borde); vertical-align: middle; cursor: pointer; transition: background 0.15s;
+    }
+    .oculto input[role='switch']::after {
+      content: ''; position: absolute; top: 2px; left: 2px; width: calc(1.25rem - 4px); height: calc(1.25rem - 4px); border-radius: 50%;
+      background: #fff; transition: transform 0.15s;
+    }
+    .oculto input[role='switch']:checked { background: var(--color-marino-800); }
+    .oculto input[role='switch']:checked::after { transform: translateX(1rem); }
+    .oculto input[role='switch']:focus-visible { box-shadow: var(--foco); }
+    .oculto label { display: inline; margin: 0; vertical-align: middle; }
+    .vacio { display: grid; justify-items: start; gap: var(--espacio-3); padding: var(--espacio-4); border: 2px dashed var(--color-borde); border-radius: var(--radio-md); }
+    .vacio p { margin: 0; color: var(--color-texto-suave); }
+    .vacio-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
+    .vacio-acciones button {
+      display: inline-flex; align-items: center; gap: var(--espacio-2);
+      min-height: var(--alto-control); padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
+      background: var(--color-superficie); color: var(--color-marino-800); font-weight: 600; cursor: pointer;
+    }
+    .vacio-acciones button:hover { background: var(--color-marino-50); }
     .agregar-caso {
       display: inline-flex; align-items: center; gap: var(--espacio-2);
       min-height: var(--alto-control); padding: 0 var(--espacio-4); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
@@ -103,8 +131,8 @@ export class TablaCasos {
     this.raiz.querySelector<HTMLElement>('#tabla-casos')?.focus();
   }
 
-  protected agregar(): void {
-    const nuevo = crearCasoVacio();
+  protected agregar(oculto: boolean): void {
+    const nuevo = { ...crearCasoVacio(), esOculto: oculto };
     this.cambio.emit([...this.casos(), nuevo]);
     afterNextRender(() => this.raiz.querySelector<HTMLElement>(`#caso-entrada-${nuevo.clave}`)?.focus(), {
       injector: this.injector,

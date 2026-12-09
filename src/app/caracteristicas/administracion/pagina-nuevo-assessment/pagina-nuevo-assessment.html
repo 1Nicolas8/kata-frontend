@@ -42,6 +42,7 @@
         <app-paso-preguntas
           [preguntas]="borrador().preguntas"
           [seleccionada]="preguntaActiva()"
+          [intentoAvanzar]="intentoAvanzarPaso2()"
           (cambio)="cambiarPreguntas($event)"
           (seleccionar)="preguntaActiva.set($event)"
         />
