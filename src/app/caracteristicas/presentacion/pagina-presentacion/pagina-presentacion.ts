@@ -10,7 +10,7 @@ import { AutenticacionServicio } from '../../autenticacion/autenticacion.servici
   template: `
     <header class="barra">
       <p class="logotipo">Kata</p>
-      <app-menu-usuario [nombre]="sesion.usuario()?.nombre ?? ''" (cerrarSesion)="autenticacion.cerrarSesion()" />
+      <app-menu-usuario [nombre]="sesion.usuario()?.nombre ?? ''" direccion="abajo" (cerrarSesion)="autenticacion.cerrarSesion()" />
     </header>
     <main class="contenido"></main>
   `,

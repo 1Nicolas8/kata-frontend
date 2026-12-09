@@ -14,7 +14,7 @@ import { iniciales } from '../utilidades/texto';
         <app-icono nombre="chevron" />
       </button>
       @if (abierto()) {
-        <div class="opciones" role="menu">
+        <div class="opciones" role="menu" [class.hacia-arriba]="direccion() === 'arriba'" [class.hacia-abajo]="direccion() === 'abajo'">
           <button type="button" role="menuitem" (click)="cerrar()">Cerrar sesión</button>
         </div>
       }
@@ -33,9 +33,11 @@ import { iniciales } from '../utilidades/texto';
     }
     .nombre { flex: 1; font-size: 0.9rem; }
     .opciones {
-      position: absolute; bottom: calc(100% + var(--espacio-2)); left: 0; right: 0; padding: var(--espacio-1);
+      position: absolute; left: 0; right: 0; z-index: 20; min-width: 11rem; padding: var(--espacio-1);
       background: var(--color-superficie); border-radius: var(--radio-md); box-shadow: var(--sombra-menu);
     }
+    .opciones.hacia-arriba { bottom: calc(100% + var(--espacio-2)); }
+    .opciones.hacia-abajo { top: calc(100% + var(--espacio-2)); left: auto; }
     .opciones button {
       width: 100%; padding: var(--espacio-3); background: transparent; border: 0; border-radius: var(--radio-sm);
       color: var(--color-texto); text-align: left; cursor: pointer;
@@ -45,6 +47,8 @@ import { iniciales } from '../utilidades/texto';
 })
 export class MenuUsuario {
   readonly nombre = input.required<string>();
+  /** Hacia dónde se despliega el menú: «arriba» en la barra lateral (al pie) y «abajo» en un encabezado. */
+  readonly direccion = input<'arriba' | 'abajo'>('arriba');
   readonly cerrarSesion = output<void>();
   protected readonly abierto = signal(false);
   protected readonly iniciales = iniciales;
