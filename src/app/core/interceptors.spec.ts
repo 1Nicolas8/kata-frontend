@@ -77,4 +77,26 @@ describe('interceptores', () => {
     controlador.expectOne('/api/algo').flush({ codigo: 'ACCESO_DENEGADO', mensaje: 'm' }, { status: 403, statusText: 'x' });
     expect(sesion.estaAutenticado()).toBe(true);
   });
+
+  it('HU-R2-005 · Cuenta desactivada con la sesión abierta: cierra la sesión y lleva al inicio de sesión con el aviso', () => {
+    sesion.iniciar({ token: 'abc', usuario: { id: '1', nombre: 'A', rol: Rol.Candidato } });
+    let fallo = false;
+    http.get('/api/presentacion/asignaciones').subscribe({ error: () => (fallo = true) });
+    controlador
+      .expectOne('/api/presentacion/asignaciones')
+      .flush({ codigo: 'CUENTA_INACTIVA', mensaje: 'crudo' }, { status: 403, statusText: 'x' });
+    expect(fallo).toBe(true);
+    expect(sesion.estaAutenticado()).toBe(false);
+    expect(sesion.consumirAviso()).toBe('La cuenta está inactiva. Contacta al administrador.');
+    expect(router.navigate).toHaveBeenCalledWith(['/inicio-sesion']);
+  });
+
+  it('HU-R2-005 · El 403 CUENTA_INACTIVA del inicio de sesión (sin sesión abierta) no redirige ni guarda aviso', () => {
+    http.post('/api/autenticacion/inicio-sesion', {}).subscribe({ error: () => undefined });
+    controlador
+      .expectOne('/api/autenticacion/inicio-sesion')
+      .flush({ codigo: 'CUENTA_INACTIVA', mensaje: 'm' }, { status: 403, statusText: 'x' });
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(sesion.consumirAviso()).toBeNull();
+  });
 });

@@ -18,12 +18,13 @@ function crear(anchoVentana = 1280) {
 }
 
 describe('AdministrationLayoutComponent', () => {
-  it('muestra la barra lateral con Inicio, Assessments y Candidatos', () => {
+  it('muestra la barra lateral con Inicio, Assessments, Resultados y Candidatos', () => {
     const { el } = crear();
     const enlaces = [...el.querySelectorAll('nav a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
     expect(enlaces).toEqual([
       ['Inicio', '/administracion'],
       ['Assessments', '/administracion/assessments'],
+      ['Resultados', '/administracion/resultados'],
       ['Candidatos', '/administracion/candidatos'],
     ]);
     expect(el.querySelector('.logotipo')!.textContent).toContain('Kata');
@@ -93,6 +94,7 @@ describe('AdministrationLayoutComponent', () => {
       expect(enlaces).toEqual([
         ['Inicio', 'Inicio'],
         ['Assessments', 'Assessments'],
+        ['Resultados', 'Resultados'],
         ['Candidatos', 'Candidatos'],
       ]);
     });

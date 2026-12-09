@@ -102,4 +102,15 @@ describe('BasicDataStepComponent', () => {
     escribir('tiempoLimiteMin', '90');
     expect(atajos().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true']);
   });
+
+  it('el formulario ocupa todo el ancho y la fila del tiempo límite separa el input de los atajos', () => {
+    const f = TestBed.createComponent(BasicDataStepComponent);
+    f.componentRef.setInput('datos', { nombre: '', descripcion: '', tiempoLimiteMin: '' });
+    f.detectChanges();
+    const css = [...document.querySelectorAll('style')].map((e) => e.textContent ?? '').join('\n');
+    expect(css).not.toContain('720px');
+    expect(css).toMatch(/\.tiempo[^{]*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.tiempo[^{]*\{[^}]*gap:/);
+    expect(css).toMatch(/app-text-field[^{]*\{[^}]*200px/);
+  });
 });

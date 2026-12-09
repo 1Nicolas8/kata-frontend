@@ -1,4 +1,5 @@
 import {
+  validarCantidadPreguntas,
   BorradorAssessment,
   BorradorPregunta,
   MAXIMO_PREGUNTAS,
@@ -258,5 +259,22 @@ describe('borrador · vacío', () => {
     expect(esBorradorVacio({ nombre: 'x', descripcion: '', tiempoLimiteMin: '', preguntas: [] })).toBe(false);
     expect(esBorradorVacio({ nombre: '', descripcion: '', tiempoLimiteMin: '60', preguntas: [] })).toBe(false);
     expect(esBorradorVacio({ nombre: '', descripcion: '', tiempoLimiteMin: '', preguntas: [crearPreguntaVacia()] })).toBe(false);
+  });
+});
+
+describe('validarCantidadPreguntas', () => {
+  it.each([
+    ['', 'Ingresa la cantidad de preguntas.'],
+    ['0', 'Ingresa un número entero entre 1 y 50.'],
+    ['-2', 'Ingresa un número entero entre 1 y 50.'],
+    ['51', 'Ingresa un número entero entre 1 y 50.'],
+    ['2.5', 'Ingresa un número entero entre 1 y 50.'],
+  ])('HU-R2-001 · Validación de datos: «%s» se rechaza', (valor, mensaje) => {
+    expect(validarCantidadPreguntas(valor)).toBe(mensaje);
+  });
+
+  it('acepta un entero entre 1 y 50', () => {
+    expect(validarCantidadPreguntas('1')).toBeNull();
+    expect(validarCantidadPreguntas(' 50 ')).toBeNull();
   });
 });

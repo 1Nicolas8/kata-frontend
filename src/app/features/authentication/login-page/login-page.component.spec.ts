@@ -115,4 +115,15 @@ describe('LoginPageComponent', () => {
     expect(el.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
     http.expectOne(URL);
   });
+
+  it('HU-R2-005 · Inicio de sesión con cuenta inactiva: informa que la cuenta está inactiva e impide el acceso', async () => {
+    const { el, http, navegar, escribir, enviar, f } = preparar();
+    escribir('correo', 'a@b.co');
+    escribir('clave', 'clave1234');
+    await enviar();
+    http.expectOne(URL).flush({ codigo: 'CUENTA_INACTIVA', mensaje: 'crudo' }, { status: 403, statusText: 'x' });
+    f.detectChanges();
+    expect(el.querySelector('app-alert-message')!.textContent).toContain('La cuenta está inactiva. Contacta al administrador.');
+    expect(navegar).not.toHaveBeenCalled();
+  });
 });

@@ -3,7 +3,7 @@ import { Candidato } from '../models';
 import { CandidatosSelectorComponent } from './candidatos-selector.component';
 
 const candidato = (id: string, nombre: string): Candidato => ({
-  id, nombre, correo: `${id}@ejemplo.com`, activo: true, fechaCreacion: '2026-12-08T10:00:00Z',
+  id, nombre, correo: `${id}@ejemplo.com`, activo: true, fechaCreacion: '2026-12-08T10:00:00Z', cantidadAssessmentsAsignados: 0,
 });
 const candidatos = [candidato('c1', 'Ana Gómez'), candidato('c2', 'Luis Soto'), candidato('c3', 'Eva Ríos')];
 

@@ -13,7 +13,7 @@ describe('IconComponent', () => {
 });
 
 describe('IconComponent: trazos de acciones', () => {
-  it.each(['flechaArriba', 'flechaAbajo', 'duplicar', 'papelera', 'menu', 'cerrar', 'check'] as const)('dibuja %s', (nombre) => {
+  it.each(['flechaArriba', 'flechaAbajo', 'duplicar', 'papelera', 'menu', 'cerrar', 'check', 'editar', 'desactivar', 'reactivar', 'resultados', 'historial', 'codigo'] as const)('dibuja %s', (nombre) => {
     const f = TestBed.createComponent(IconComponent);
     f.componentRef.setInput('nombre', nombre);
     f.detectChanges();

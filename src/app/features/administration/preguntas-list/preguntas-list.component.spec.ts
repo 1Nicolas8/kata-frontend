@@ -87,4 +87,34 @@ describe('PreguntasListComponent', () => {
     const { el } = crear([pregunta('p1', 1, [])]);
     expect(el.querySelector('button.agregar-caso')).toBeNull();
   });
+
+  describe('acciones por pregunta', () => {
+    const p1 = pregunta('p1', 1, [caso('c1', false), caso('c2', true)]);
+
+    it('HU-R2-003 · cada pregunta ofrece Editar y Eliminar con icono y etiqueta accesible', () => {
+      const { el } = crear([p1]);
+      const botones = [...el.querySelectorAll<HTMLButtonElement>('article header button')];
+      expect(botones.map((b) => b.getAttribute('aria-label'))).toEqual(['Editar la pregunta 1', 'Eliminar la pregunta 1']);
+      expect(botones.every((b) => b.getAttribute('title') === b.getAttribute('aria-label'))).toBe(true);
+    });
+
+    it('emite la pregunta al pulsar cada acción', () => {
+      const { f, el } = crear([p1]);
+      const emitidos: string[] = [];
+      f.componentInstance.editar.subscribe((p) => emitidos.push(`editar ${p.id}`));
+      f.componentInstance.eliminar.subscribe((p) => emitidos.push(`eliminar ${p.id}`));
+      el.querySelectorAll<HTMLButtonElement>('article header button').forEach((b) => b.click());
+      expect(emitidos).toEqual(['editar p1', 'eliminar p1']);
+    });
+
+    it('HU-R2-003 · Pregunta en assessment con envíos: eliminar queda deshabilitado y lo explica', () => {
+      const { f, el } = crear([p1]);
+      f.componentRef.setInput('conEnvios', true);
+      f.detectChanges();
+      const [editar, eliminar] = [...el.querySelectorAll<HTMLButtonElement>('article header button')];
+      expect(editar.disabled).toBe(false);
+      expect(eliminar.disabled).toBe(true);
+      expect(eliminar.getAttribute('title')).toBe('No se puede eliminar: el assessment tiene envíos registrados');
+    });
+  });
 });

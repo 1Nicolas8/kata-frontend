@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { AssessmentDetailPageComponent } from './assessment-detail-page.component';
 
 const URL = '/api/administracion/assessments/a1';
@@ -12,7 +12,7 @@ const pregunta = (id: string, orden: number, casos = [caso(`${id}-v`, false), ca
   id, orden, titulo: `Pregunta ${orden}`, descripcion: 'd', puntaje: 10, lenguajes: [{ id: 1, plantillaCodigo: null }], casos,
 });
 const detalle = (cambios: Record<string, unknown> = {}) => ({
-  id: 'a1', nombre: 'Algoritmos', descripcion: 'Lógica básica', tiempoLimiteMin: 60, cantidadPreguntas: 2, activo: true,
+  id: 'a1', nombre: 'Algoritmos', descripcion: 'Lógica básica', tiempoLimiteMin: 60, cantidadPreguntas: 2, activo: true, tieneEnvios: false,
   preguntas: [pregunta('p1', 1)], asignados: ['c2'], faltantes: ['Faltan 1 preguntas por registrar.'], ...cambios,
 });
 const candidatos = {
@@ -32,6 +32,7 @@ function crear(cuerpo: object = detalle(), fragmento: string | null = null) {
     ],
   });
   const http = TestBed.inject(HttpTestingController);
+  const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const f = TestBed.createComponent(AssessmentDetailPageComponent);
   f.detectChanges();
   const el: HTMLElement = f.nativeElement;
@@ -43,7 +44,7 @@ function crear(cuerpo: object = detalle(), fragmento: string | null = null) {
     await f.whenStable();
     f.detectChanges();
   };
-  return { f, el, http, clic };
+  return { f, el, http, clic, navegar };
 }
 
 describe('AssessmentDetailPageComponent', () => {
@@ -92,7 +93,6 @@ describe('AssessmentDetailPageComponent', () => {
     const { el } = crear();
     expect(el.querySelector('app-formulario-pregunta, app-formulario-caso-prueba')).toBeNull();
     expect(el.querySelector('#titulo, #salidaEsperada')).toBeNull();
-    expect(el.textContent).not.toContain('Agregar pregunta');
     expect(el.textContent).not.toContain('Agregar caso de prueba');
   });
 
@@ -185,5 +185,136 @@ describe('AssessmentDetailPageComponent', () => {
     expect(el.querySelector('h1')!.textContent).toContain('Algoritmos');
     expect(el.textContent).toContain('No fue posible cargar los candidatos.');
     expect(el.textContent).not.toContain('traza');
+  });
+
+  describe('gestión (Release 2)', () => {
+    const botonDe = (el: HTMLElement, texto: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === texto)!;
+
+    const botonDialogo = (el: HTMLElement, texto: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('app-confirm-dialog button')].find((b) => b.textContent?.trim() === texto)!;
+
+    afterEach(() => history.replaceState(null, ''));
+
+    it('HU-R2-001 · ofrece Editar (enlace a la edición), Desactivar y Eliminar', () => {
+      const { el } = crear();
+      expect(el.querySelector('.gestion a')!.getAttribute('href')).toBe('/administracion/assessments/a1/editar');
+      expect(botonDe(el, 'Desactivar')).toBeDefined();
+      expect(botonDe(el, 'Eliminar')).toBeDefined();
+      expect(el.querySelector('.inactivo')).toBeNull();
+    });
+
+    it('HU-R2-002 · Assessment desactivado: avisa que no se puede asignar ni lo ven los candidatos, oculta el panel de asignación y ofrece Reactivar', () => {
+      const { el } = crear(detalle({ activo: false }));
+      expect(el.querySelector('.inactivo')!.textContent).toContain('no se puede asignar ni los candidatos lo ven');
+      expect(el.querySelector('#asignacion')).toBeNull();
+      expect(botonDe(el, 'Reactivar')).toBeDefined();
+      expect(botonDe(el, 'Desactivar')).toBeUndefined();
+    });
+
+    it('desactivar confirma, cambia el estado y recarga el detalle', () => {
+      const { f, el, http } = crear();
+      botonDe(el, 'Desactivar').click();
+      f.detectChanges();
+      botonDialogo(el, 'Desactivar').click();
+      expect(el.querySelector('app-assessment-action-dialog')).not.toBeNull();
+      http.expectOne(`${URL}/estado`).flush({});
+      http.expectOne(URL).flush(detalle({ activo: false }));
+      f.detectChanges();
+      expect(el.querySelector('app-assessment-action-dialog')).toBeNull();
+      expect(el.querySelector('.inactivo')).not.toBeNull();
+    });
+
+    it('HU-R2-002 · eliminar confirma, elimina y vuelve al listado', () => {
+      const { f, el, http, navegar } = crear();
+      botonDe(el, 'Eliminar').click();
+      f.detectChanges();
+      botonDialogo(el, 'Eliminar').click();
+      http.expectOne(URL).flush(null, { status: 204, statusText: 'No Content' });
+      expect(navegar).toHaveBeenCalledWith(['/administracion/assessments']);
+    });
+
+    it('con tieneEnvios el diálogo de eliminar ya ofrece desactivar', () => {
+      const { f, el } = crear(detalle({ tieneEnvios: true }));
+      botonDe(el, 'Eliminar').click();
+      f.detectChanges();
+      expect(el.querySelector('app-confirm-dialog')!.textContent).toContain('envíos registrados');
+    });
+
+    it('un error al gestionar se muestra como aviso y cierra el diálogo', () => {
+      const { f, el, http } = crear();
+      botonDe(el, 'Desactivar').click();
+      f.detectChanges();
+      botonDialogo(el, 'Desactivar').click();
+      http.expectOne(`${URL}/estado`).flush({ codigo: 'ASSESSMENT_NO_ENCONTRADO', mensaje: 'x' }, { status: 404, statusText: 'x' });
+      f.detectChanges();
+      expect(el.querySelector('app-assessment-action-dialog')).toBeNull();
+      expect(el.textContent).toContain('El assessment indicado no existe.');
+    });
+
+    it('cancelar el diálogo lo cierra', () => {
+      const { f, el } = crear();
+      botonDe(el, 'Desactivar').click();
+      f.detectChanges();
+      botonDialogo(el, 'Cancelar').click();
+      f.detectChanges();
+      expect(el.querySelector('app-assessment-action-dialog')).toBeNull();
+    });
+
+    it('HU-R2-001 · muestra el mensaje de éxito que deja la edición', () => {
+      history.replaceState({ exito: 'Assessment actualizado.' }, '');
+      const { el } = crear();
+      expect(el.textContent).toContain('Assessment actualizado.');
+    });
+
+    it('HU-R2-003 · Editar pregunta lleva a su pantalla de edición', () => {
+      const { el, navegar } = crear();
+      el.querySelector<HTMLButtonElement>('button[aria-label="Editar la pregunta 1"]')!.click();
+      expect(navegar).toHaveBeenCalledWith(['/administracion/assessments', 'a1', 'preguntas', 'p1', 'editar']);
+    });
+
+    it('HU-R2-003 · Eliminación de pregunta: confirma, elimina y recarga el detalle', () => {
+      const { f, el, http } = crear();
+      el.querySelector<HTMLButtonElement>('button[aria-label="Eliminar la pregunta 1"]')!.click();
+      f.detectChanges();
+      expect(el.querySelector('app-confirm-dialog')!.textContent).toContain('Eliminar la pregunta 1');
+      botonDialogo(el, 'Eliminar').click();
+      http.expectOne('/api/administracion/preguntas/p1').flush(null, { status: 204, statusText: 'No Content' });
+      http.expectOne(URL).flush(detalle({ preguntas: [] }));
+      f.detectChanges();
+      expect(el.querySelector('app-confirm-dialog')).toBeNull();
+      expect(el.querySelectorAll('app-preguntas-list article').length).toBe(0);
+    });
+
+    it('un error al eliminar la pregunta se muestra y cierra el diálogo', () => {
+      const { f, el, http } = crear();
+      el.querySelector<HTMLButtonElement>('button[aria-label="Eliminar la pregunta 1"]')!.click();
+      f.detectChanges();
+      botonDialogo(el, 'Eliminar').click();
+      http
+        .expectOne('/api/administracion/preguntas/p1')
+        .flush({ codigo: 'ASSESSMENT_CON_ENVIOS', mensaje: 'x' }, { status: 409, statusText: 'x' });
+      f.detectChanges();
+      expect(el.querySelector('app-confirm-dialog')).toBeNull();
+      expect(el.textContent).toContain('envíos registrados');
+    });
+
+    it('cancelar la eliminación de la pregunta no envía nada', () => {
+      const { f, el } = crear();
+      el.querySelector<HTMLButtonElement>('button[aria-label="Eliminar la pregunta 1"]')!.click();
+      f.detectChanges();
+      botonDialogo(el, 'Cancelar').click();
+      f.detectChanges();
+      expect(el.querySelector('app-confirm-dialog')).toBeNull();
+    });
+
+    it('HU-R2-003 · ofrece agregar una pregunta nueva solo si faltan preguntas y no hay envíos', () => {
+      const con = crear();
+      expect(con.el.querySelector('a.nueva-pregunta')!.getAttribute('href')).toBe('/administracion/assessments/a1/preguntas/nueva');
+      TestBed.resetTestingModule();
+      expect(crear(detalle({ tieneEnvios: true })).el.querySelector('a.nueva-pregunta')).toBeNull();
+      TestBed.resetTestingModule();
+      expect(crear(detalle({ preguntas: [pregunta('p1', 1), pregunta('p2', 2)] })).el.querySelector('a.nueva-pregunta')).toBeNull();
+    });
   });
 });

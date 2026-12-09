@@ -56,6 +56,22 @@ describe('rutas de la aplicación', () => {
     expect(el.textContent).toContain(texto);
   });
 
+  it.each([
+    ['/administracion/assessments/a1/editar', 'Editar assessment', '/api/administracion/assessments/a1'],
+    ['/administracion/assessments/a1/preguntas/nueva', 'Nueva pregunta', '/api/administracion/assessments/a1'],
+    ['/administracion/assessments/a1/preguntas/p1/editar', 'Editar pregunta', '/api/administracion/assessments/a1'],
+  ])('HU-R2 · el administrador accede a %s', async (ruta, texto, api) => {
+    const { url, el } = await navegar(ruta, Rol.Administrador);
+    expect(url()).toBe(ruta);
+    TestBed.inject(HttpTestingController).expectOne(api);
+    expect(el.textContent).toContain(texto);
+  });
+
+  it('HU-R2 · el candidato no entra a la edición de assessments', async () => {
+    const { url } = await navegar('/administracion/assessments/a1/editar', Rol.Candidato);
+    expect(url()).toBe('/acceso-denegado');
+  });
+
   it('el candidato no entra al detalle de assessments de administración', async () => {
     const { url } = await navegar('/administracion/assessments/a1', Rol.Candidato);
     expect(url()).toBe('/acceso-denegado');

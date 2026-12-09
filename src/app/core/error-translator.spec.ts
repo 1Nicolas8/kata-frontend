@@ -92,6 +92,21 @@ describe('translateError', () => {
     expect(r.faltantes).toEqual(['La pregunta 1 no tiene casos de prueba ocultos.']);
   });
 
+  it.each([
+    ['ASSESSMENT_CON_ENVIOS', 409, 'El assessment tiene envíos registrados: no puede modificarse ni eliminarse. Puedes desactivarlo para conservar los resultados.'],
+    ['ASSESSMENT_INACTIVO', 409, 'El assessment está inactivo y no puede asignarse.'],
+    ['CASO_PRUEBA_NO_ENCONTRADO', 404, 'El caso de prueba indicado no existe.'],
+    ['CUENTA_INACTIVA', 403, 'La cuenta está inactiva. Contacta al administrador.'],
+  ])('HU-R2 · %s se traduce a un mensaje comprensible', (codigo, estado, mensaje) => {
+    expect(translateError(http(estado, { codigo, mensaje: 'crudo' })).mensaje).toBe(mensaje);
+  });
+
+  it('HU-R2-001 · Cantidad de preguntas inferior a las registradas: el error queda junto al campo', () => {
+    const r = translateError(http(400, { codigo: 'CANTIDAD_PREGUNTAS_INFERIOR_A_REGISTRADAS', mensaje: 'crudo' }));
+    expect(r.mensaje).toBe('La cantidad de preguntas no puede ser menor que las preguntas ya registradas.');
+    expect(r.campos).toEqual({ cantidadPreguntas: 'La cantidad de preguntas no puede ser menor que las preguntas ya registradas.' });
+  });
+
   it('sin faltantes en el cuerpo la lista queda vacía', () => {
     expect(translateError(http(409, { codigo: 'ASSESSMENT_INCOMPLETO', mensaje: 'm' })).faltantes).toEqual([]);
     expect(translateError(new Error('x')).faltantes).toEqual([]);
@@ -117,6 +132,7 @@ describe('translateError', () => {
     ['ASIGNACION_NO_ENCONTRADA', 'La asignación indicada no existe.'],
     ['PREGUNTA_NO_ENCONTRADA_EN_ASIGNACION', 'La pregunta indicada no pertenece al assessment.'],
     ['PREGUNTA_SIN_CASOS', 'La pregunta no tiene casos de prueba disponibles.'],
+    ['ENVIO_NO_ENCONTRADO', 'El envío indicado no existe.'],
   ])('traduce el código %s del candidato aunque el servidor cambie el texto', (codigo, esperado) => {
     expect(translateError(http(409, { codigo, mensaje: 'texto del servidor' })).mensaje).toBe(esperado);
   });
