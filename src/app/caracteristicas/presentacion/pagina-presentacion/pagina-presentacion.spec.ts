@@ -22,4 +22,15 @@ describe('PaginaPresentacion', () => {
     expect(sesion.estaAutenticado()).toBe(false);
     expect(navegar).toHaveBeenCalledWith('/inicio-sesion');
   });
+
+  it('incluye una salida para las páginas del candidato bajo el encabezado «Kata»', () => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient()] });
+    TestBed.inject(SesionServicio).iniciar({ token: 't', usuario: { id: '1', nombre: 'Ana Gómez', rol: Rol.Candidato } });
+    const f = TestBed.createComponent(PaginaPresentacion);
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelector('.logotipo')!.textContent).toContain('Kata');
+    expect(el.querySelector('main router-outlet')).not.toBeNull();
+  });
 });

@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -65,6 +65,22 @@ describe('rutas de la aplicación', () => {
     const { url, el } = await navegar('/presentacion', Rol.Candidato);
     expect(url()).toBe('/presentacion');
     expect(el.textContent).toContain('Ana Gómez');
+  });
+
+  it('HU-R1-008 · el candidato ve su listado de evaluaciones en /presentacion', async () => {
+    const { el } = await navegar('/presentacion', Rol.Candidato);
+    expect(el.textContent).toContain('Mis evaluaciones');
+  });
+
+  it('HU-R1-009 · el candidato abre la resolución de una asignación y se consulta su detalle', async () => {
+    const { url } = await navegar('/presentacion/as-1', Rol.Candidato);
+    expect(url()).toBe('/presentacion/as-1');
+    TestBed.inject(HttpTestingController).expectOne('/api/presentacion/asignaciones/as-1');
+  });
+
+  it('el administrador no entra a la resolución de una asignación', async () => {
+    const { url } = await navegar('/presentacion/as-1', Rol.Administrador);
+    expect(url()).toBe('/acceso-denegado');
   });
 
   it('una ruta desconocida lleva al inicio de sesión', async () => {
