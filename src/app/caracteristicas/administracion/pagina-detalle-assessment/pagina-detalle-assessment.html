@@ -1,0 +1,73 @@
+<a class="volver" routerLink="/administracion/assessments">Volver a assessments</a>
+
+@if (cargando()) {
+  <p role="status" class="tenue">Cargando…</p>
+}
+<app-aviso [mensaje]="error()" />
+
+@if (detalle(); as assessment) {
+  <header>
+    <h1>{{ assessment.nombre }}</h1>
+    <p>{{ assessment.descripcion }}</p>
+    <dl class="datos">
+      <div><dt>Tiempo límite</dt><dd>{{ assessment.tiempoLimiteMin }} min</dd></div>
+      <div><dt>Preguntas</dt><dd>{{ assessment.preguntas.length }} de {{ assessment.cantidadPreguntas }}</dd></div>
+      <div><dt>Estado</dt><dd>{{ assessment.activo ? 'Activo' : 'Inactivo' }}</dd></div>
+    </dl>
+  </header>
+
+  @if (assessment.faltantes.length > 0) {
+    <section class="incompleto" aria-live="polite">
+      <h2>El assessment está incompleto</h2>
+      <p>Para poder asignarlo falta lo siguiente:</p>
+      <ul>
+        @for (motivo of assessment.faltantes; track $index) {
+          <li>{{ motivo }}</li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <p class="completo" role="status">El assessment está completo y puede asignarse.</p>
+  }
+
+  <section aria-labelledby="titulo-preguntas">
+    <h2 id="titulo-preguntas">Preguntas</h2>
+    <app-lista-preguntas [preguntas]="assessment.preguntas" (agregarCaso)="abrirFormularioCaso($event)" />
+    <app-aviso [mensaje]="caso().exito" tipo="info" />
+    @if (idPreguntaActiva() !== null) {
+      <app-formulario-caso-prueba
+        [titulo]="tituloPreguntaActiva()"
+        [errores]="caso().errores"
+        [aviso]="caso().aviso"
+        [enviando]="caso().enviando"
+        (guardar)="agregarCaso($event)"
+        (cancelar)="cerrarFormularioCaso()"
+      />
+    }
+  </section>
+
+  <section class="tarjeta" aria-labelledby="titulo-nueva-pregunta">
+    <h2 id="titulo-nueva-pregunta">Agregar pregunta</h2>
+    <app-formulario-pregunta
+      [errores]="pregunta().errores"
+      [aviso]="pregunta().aviso"
+      [enviando]="pregunta().enviando"
+      (guardar)="agregarPregunta($event)"
+    />
+    <app-aviso [mensaje]="pregunta().exito" tipo="info" />
+  </section>
+
+  <section class="tarjeta" aria-labelledby="titulo-asignacion">
+    <h2 id="titulo-asignacion">Asignar a candidatos</h2>
+    <app-aviso [mensaje]="errorCandidatos()" />
+    <app-selector-candidatos
+      [candidatos]="candidatos()"
+      [asignados]="assessment.asignados"
+      [aviso]="asignacion().aviso"
+      [faltantes]="asignacion().faltantes"
+      [enviando]="asignacion().enviando"
+      (asignar)="asignar($event)"
+    />
+    <app-aviso [mensaje]="asignacion().exito" tipo="info" />
+  </section>
+}

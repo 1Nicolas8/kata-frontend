@@ -19,6 +19,16 @@ export const rutasAdministracion: Routes = [
         loadComponent: () => import('./pagina-assessments/pagina-assessments').then((m) => m.PaginaAssessments),
       },
       {
+        path: 'assessments/nuevo',
+        loadComponent: () =>
+          import('./pagina-nuevo-assessment/pagina-nuevo-assessment').then((m) => m.PaginaNuevoAssessment),
+      },
+      {
+        path: 'assessments/:id',
+        loadComponent: () =>
+          import('./pagina-detalle-assessment/pagina-detalle-assessment').then((m) => m.PaginaDetalleAssessment),
+      },
+      {
         path: 'candidatos',
         loadComponent: () => import('./pagina-candidatos/pagina-candidatos').then((m) => m.PaginaCandidatos),
       },
