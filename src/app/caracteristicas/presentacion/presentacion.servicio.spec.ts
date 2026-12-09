@@ -55,6 +55,33 @@ describe('PresentacionServicio', () => {
     p.flush({});
   });
 
+  it('HU-R1-014 · Finalización manual: llama al endpoint de finalización sin confirmar', () => {
+    let resultado: unknown;
+    servicio.finalizar('as-1').subscribe((r) => (resultado = r));
+    const p = http.expectOne('/api/presentacion/asignaciones/as-1/finalizar');
+    expect(p.request.method).toBe('POST');
+    expect(p.request.body).toBeNull();
+    p.flush({ estado: 'Finalizada', fechaFin: '2030-01-01T10:45:00.000Z', preguntasSinResponder: 0, puntajeAcumulado: 17 });
+    expect(resultado).toEqual({ estado: 'Finalizada', fechaFin: '2030-01-01T10:45:00.000Z', preguntasSinResponder: 0, puntajeAcumulado: 17 });
+  });
+
+  it('HU-R1-014 · Preguntas sin responder: al confirmar reenvía la finalización con confirmar verdadero', () => {
+    servicio.finalizar('as-1', true).subscribe();
+    const p = http.expectOne('/api/presentacion/asignaciones/as-1/finalizar');
+    expect(p.request.method).toBe('POST');
+    expect(p.request.body).toEqual({ confirmar: true });
+    p.flush({});
+  });
+
+  it('HU-R1-015 · Resumen de resultados: consulta los resultados de la asignación', () => {
+    let resultado: unknown;
+    servicio.obtenerResultados('as-1').subscribe((r) => (resultado = r));
+    const p = http.expectOne('/api/presentacion/asignaciones/as-1/resultados');
+    expect(p.request.method).toBe('GET');
+    p.flush({ id: 'as-1' });
+    expect(resultado).toEqual({ id: 'as-1' });
+  });
+
   it('guarda un aviso para el listado y lo entrega una sola vez', () => {
     expect(servicio.tomarAviso()).toBeNull();
     servicio.publicarAviso('El tiempo del assessment terminó.');

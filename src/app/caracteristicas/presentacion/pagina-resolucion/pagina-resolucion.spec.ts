@@ -62,6 +62,7 @@ async function abrir(datos: DetalleAsignacion | null = detalle()) {
 
 const casoOk = { entrada: '2 3', salidaEsperada: '5', salidaObtenida: '5', exitoso: true };
 const resultadoEnvio = {
+  tiempoRestanteSegundos: 3000,
   idEnvio: 'e1', estado: 'Calificado', porcentajeCasosExitosos: 100, puntaje: 10, preguntaCorrecta: true, casosEjecutados: 2,
   casosExitosos: 2, casosFallidos: 0, casosVisibles: [casoOk], casosOcultos: { total: 1, exitosos: 1 }, puntajeAcumulado: 17,
 };
@@ -87,8 +88,16 @@ describe('PaginaResolucion', () => {
       expect(texto()).toContain('7 / 10');
     });
 
-    it.each(['ASSESSMENT_FINALIZADO', 'ASSESSMENT_NO_INICIADO', 'ASIGNACION_NO_ENCONTRADA'])(
-      'HU-R1-009 · Assessment finalizado: el error %s lleva de vuelta al listado con el mensaje traducido',
+    it('HU-R1-009 · Assessment finalizado: lo dirige a sus resultados', async () => {
+      const { http, servicio, navegar } = await abrir(null);
+      const e = http409('ASSESSMENT_FINALIZADO');
+      http.expectOne(URL).flush(e.body, e.opciones);
+      expect(navegar).toHaveBeenCalledWith(['/presentacion', 'as-1', 'resultados']);
+      expect(servicio.tomarAviso()).toBeNull();
+    });
+
+    it.each(['ASSESSMENT_NO_INICIADO', 'ASIGNACION_NO_ENCONTRADA'])(
+      'el error %s lleva de vuelta al listado con el mensaje traducido',
       async (codigo) => {
         const { http, servicio, navegar } = await abrir(null);
         const e = http409(codigo);
@@ -103,7 +112,7 @@ describe('PaginaResolucion', () => {
       const { f, el, http, navegar } = await abrir(null);
       http.expectOne(URL).flush({ codigo: 'ERROR_INTERNO', mensaje: 'Error interno.' }, { status: 500, statusText: 'x' });
       f.detectChanges();
-      expect(el.querySelector('[aria-live]')!.textContent).toContain('Error interno.');
+      expect(el.querySelector('[aria-live]')!.textContent).toContain('Ocurrió un error inesperado.');
       expect(navegar).not.toHaveBeenCalled();
     });
   });
@@ -181,8 +190,7 @@ describe('PaginaResolucion', () => {
       f.detectChanges();
       const p = http.expectOne(`${URL}/preguntas/p1/ejecutar`);
       expect(p.request.body).toEqual({ idLenguaje: 3, codigo: 'print(5)' });
-      p.flush({ compilacionExitosa: true, estado: 'Calificado', casos: [casoOk] });
-      http.expectOne(URL).flush(detalle());
+      p.flush({ compilacionExitosa: true, estado: 'Calificado', casos: [casoOk], tiempoRestanteSegundos: 3000 });
       await estabilizar();
       expect(texto()).toContain('Compilación exitosa');
       expect(el.querySelector('app-resultado-ejecucion li')!.textContent).toContain('Aprobado');
@@ -198,8 +206,7 @@ describe('PaginaResolucion', () => {
       expect(boton('Enviar').disabled).toBe(true);
       boton('Ejecutar').click();
       boton('Enviar').click();
-      http.expectOne(`${URL}/preguntas/p1/ejecutar`).flush({ compilacionExitosa: true, estado: 'Calificado', casos: [] });
-      http.expectOne(URL).flush(detalle());
+      http.expectOne(`${URL}/preguntas/p1/ejecutar`).flush({ compilacionExitosa: true, estado: 'Calificado', casos: [], tiempoRestanteSegundos: 3000 });
     });
 
     it('HU-R1-011 · Error de compilación: muestra el error con el mensaje del servidor', async () => {
@@ -208,8 +215,7 @@ describe('PaginaResolucion', () => {
       boton('Ejecutar').click();
       http
         .expectOne(`${URL}/preguntas/p1/ejecutar`)
-        .flush({ compilacionExitosa: false, estado: 'Error de compilación', mensajeError: 'línea 1: error', casos: [] });
-      http.expectOne(URL).flush(detalle());
+        .flush({ compilacionExitosa: false, estado: 'Error de compilación', mensajeError: 'línea 1: error', casos: [], tiempoRestanteSegundos: 3000 });
       f.detectChanges();
       expect(el.querySelector('app-resultado-ejecucion .problema')!.textContent).toContain('línea 1: error');
     });
@@ -239,7 +245,7 @@ describe('PaginaResolucion', () => {
       expect(boton('Ejecutar').disabled).toBe(false);
     });
 
-    it('HU-R1-010 · Acciones fuera de tiempo: TIEMPO_AGOTADO informa, inhabilita acciones y confirma con el detalle', async () => {
+    it('HU-R1-010 · Acciones fuera de tiempo: TIEMPO_AGOTADO informa, inhabilita acciones y, al confirmarse, lleva a los resultados', async () => {
       const { f, el, http, servicio, navegar, cargador, boton } = await abrir();
       cargador.ultima.escribir('x');
       boton('Ejecutar').click();
@@ -253,8 +259,8 @@ describe('PaginaResolucion', () => {
       expect(cargador.ultima.soloLectura).toBe(true);
       const e = http409('ASSESSMENT_FINALIZADO');
       http.expectOne(URL).flush(e.body, e.opciones);
-      expect(navegar).toHaveBeenCalledWith(['/presentacion']);
-      expect(servicio.tomarAviso()).toContain('finalizó');
+      expect(navegar).toHaveBeenCalledWith(['/presentacion', 'as-1', 'resultados']);
+      expect(servicio.tomarAviso()).toBeNull();
     });
   });
 
@@ -269,9 +275,6 @@ describe('PaginaResolucion', () => {
       const p = http.expectOne(`${URL}/preguntas/p1/enviar`);
       expect(p.request.body).toEqual({ idLenguaje: 3, codigo: 'print(5)' });
       p.flush(resultadoEnvio);
-      const actualizado = detalle({ puntajeAcumulado: 17 });
-      actualizado.preguntas[0] = { ...actualizado.preguntas[0], estado: 'Respondida', puntajeObtenido: 10 };
-      http.expectOne(URL).flush(actualizado);
       await estabilizar();
       expect(texto()).toContain('Casos ocultos exitosos: 1 de 1');
       expect(texto()).toContain('Puntaje acumulado: 17');
@@ -286,7 +289,6 @@ describe('PaginaResolucion', () => {
         ...resultadoEnvio, estado: 'Error de compilación', mensajeError: 'línea 2: error', porcentajeCasosExitosos: 0, puntaje: 0,
         casosVisibles: [],
       });
-      http.expectOne(URL).flush(detalle());
       f.detectChanges();
       expect(el.querySelector('app-resultado-envio .problema')!.textContent).toContain('línea 2: error');
     });
@@ -297,7 +299,6 @@ describe('PaginaResolucion', () => {
       for (let i = 0; i < 2; i++) {
         boton('Enviar').click();
         http.expectOne(`${URL}/preguntas/p1/enviar`).flush(resultadoEnvio);
-        http.expectOne(URL).flush(detalle());
         f.detectChanges();
         expect(boton('Enviar').disabled).toBe(false);
       }
@@ -316,7 +317,6 @@ describe('PaginaResolucion', () => {
       cargador.ultima.escribir('x');
       boton('Enviar').click();
       http.expectOne(`${URL}/preguntas/p1/enviar`).flush(resultadoEnvio);
-      http.expectOne(URL).flush(detalle());
       f.detectChanges();
       expect(el.querySelector('app-resultado-envio')).not.toBeNull();
       el.querySelectorAll<HTMLButtonElement>('app-lista-preguntas-resolucion button')[1].click();
@@ -325,11 +325,12 @@ describe('PaginaResolucion', () => {
       expect(el.querySelector('app-resultado-envio')).toBeNull();
     });
 
-    it('si la sincronización del detalle falla por un error ajeno al tiempo, conserva el resultado', async () => {
+    it('si la respuesta no trae el tiempo restante consulta el detalle y, si esa consulta falla por un error ajeno al tiempo, conserva el resultado', async () => {
       const { f, el, http, cargador, boton } = await abrir();
       cargador.ultima.escribir('x');
       boton('Enviar').click();
-      http.expectOne(`${URL}/preguntas/p1/enviar`).flush(resultadoEnvio);
+      const { tiempoRestanteSegundos: _omitido, ...sinTiempo } = resultadoEnvio;
+      http.expectOne(`${URL}/preguntas/p1/enviar`).flush(sinTiempo);
       http.expectOne(URL).flush({ codigo: 'ERROR_INTERNO', mensaje: 'm' }, { status: 500, statusText: 'x' });
       f.detectChanges();
       expect(el.querySelector('app-resultado-envio')).not.toBeNull();
@@ -346,7 +347,7 @@ describe('PaginaResolucion', () => {
       expect(el.querySelector('[role="timer"]')!.textContent!.trim()).toBe('01:30');
     });
 
-    it('HU-R1-010 · Tiempo agotado: inhabilita editor y acciones, avisa y confirma con el servidor, que finaliza el assessment', async () => {
+    it('HU-R1-010 · Tiempo agotado: inhabilita editor y acciones, avisa, confirma con el servidor, que finaliza el assessment, y lleva a los resultados', async () => {
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
       const { f, el, http, servicio, navegar, cargador, boton } = await abrir(detalle({ tiempoRestanteSegundos: 2 }));
       vi.advanceTimersByTime(2000);
@@ -357,8 +358,8 @@ describe('PaginaResolucion', () => {
       expect(cargador.ultima.soloLectura).toBe(true);
       const e = http409('ASSESSMENT_FINALIZADO');
       http.expectOne(URL).flush(e.body, e.opciones);
-      expect(navegar).toHaveBeenCalledWith(['/presentacion']);
-      expect(servicio.tomarAviso()).toContain('finalizó');
+      expect(navegar).toHaveBeenCalledWith(['/presentacion', 'as-1', 'resultados']);
+      expect(servicio.tomarAviso()).toBeNull();
     });
 
     it('si el servidor aún concede tiempo, el cronómetro se resincroniza y se reactivan las acciones', async () => {
@@ -387,6 +388,222 @@ describe('PaginaResolucion', () => {
     });
   });
 
+  describe('resincronización sin consulta extra', () => {
+    it('ejecutar resincroniza el cronómetro con tiempoRestanteSegundos sin consultar el detalle', async () => {
+      const { f, el, http, cargador, boton, estabilizar } = await abrir();
+      cargador.ultima.escribir('x');
+      boton('Ejecutar').click();
+      http
+        .expectOne(`${URL}/preguntas/p1/ejecutar`)
+        .flush({ compilacionExitosa: true, estado: 'Calificado', casos: [], tiempoRestanteSegundos: 1800 });
+      f.detectChanges();
+      await estabilizar();
+      expect(el.querySelector('[role="timer"]')!.textContent!.trim()).toBe('30:00');
+    });
+
+    it('enviar resincroniza el cronómetro, el puntaje acumulado y la pregunta sin consultar el detalle', async () => {
+      const { f, el, http, cargador, boton, estabilizar, texto } = await abrir();
+      cargador.ultima.escribir('x');
+      boton('Enviar').click();
+      http.expectOne(`${URL}/preguntas/p1/enviar`).flush({ ...resultadoEnvio, tiempoRestanteSegundos: 1500, puntaje: 8, puntajeAcumulado: 15 });
+      f.detectChanges();
+      await estabilizar();
+      expect(el.querySelector('[role="timer"]')!.textContent!.trim()).toBe('25:00');
+      expect(texto()).toContain('Puntaje acumulado: 15');
+      const primera = el.querySelectorAll('app-lista-preguntas-resolucion li')[0].textContent!;
+      expect(primera).toContain('Respondida');
+      expect(primera).toContain('8 / 10');
+    });
+
+    it('si ejecutar no trae el tiempo restante, conserva la consulta del detalle como respaldo', async () => {
+      const { f, el, http, cargador, boton, estabilizar } = await abrir();
+      cargador.ultima.escribir('x');
+      boton('Ejecutar').click();
+      http.expectOne(`${URL}/preguntas/p1/ejecutar`).flush({ compilacionExitosa: true, estado: 'Calificado', casos: [] });
+      http.expectOne(URL).flush(detalle({ tiempoRestanteSegundos: 1234 }));
+      f.detectChanges();
+      await estabilizar();
+      expect(el.querySelector('[role="timer"]')!.textContent!.trim()).toBe('20:34');
+    });
+
+    it('si enviar no trae el tiempo restante, conserva la consulta del detalle como respaldo', async () => {
+      const { f, el, http, cargador, boton, estabilizar, texto } = await abrir();
+      cargador.ultima.escribir('x');
+      boton('Enviar').click();
+      const { tiempoRestanteSegundos: _omitido, ...sinTiempo } = resultadoEnvio;
+      http.expectOne(`${URL}/preguntas/p1/enviar`).flush(sinTiempo);
+      http.expectOne(URL).flush(detalle({ puntajeAcumulado: 17 }));
+      f.detectChanges();
+      await estabilizar();
+      expect(texto()).toContain('Puntaje acumulado: 17');
+    });
+
+    it('si la respuesta informa cero segundos restantes, confirma con el servidor y lleva a los resultados', async () => {
+      const { f, http, navegar, cargador, boton } = await abrir();
+      cargador.ultima.escribir('x');
+      boton('Enviar').click();
+      http.expectOne(`${URL}/preguntas/p1/enviar`).flush({ ...resultadoEnvio, tiempoRestanteSegundos: 0 });
+      f.detectChanges();
+      const e = http409('ASSESSMENT_FINALIZADO');
+      http.expectOne(URL).flush(e.body, e.opciones);
+      expect(navegar).toHaveBeenCalledWith(['/presentacion', 'as-1', 'resultados']);
+    });
+  });
+
+  describe('finalizar', () => {
+    const URL_FIN = `${URL}/finalizar`;
+    const exito = { estado: 'Finalizada', fechaFin: '2030-01-01T10:45:00.000Z', preguntasSinResponder: 0, puntajeAcumulado: 17 };
+    const pendientes = (n: number) => ({ codigo: 'CONFIRMACION_REQUERIDA', mensaje: 'texto crudo', preguntasSinResponder: n });
+    const sinConfirmar = { status: 409, statusText: 'x' };
+
+    it('HU-R1-014 · Finalización manual: llama a finalizar sin confirmar y lleva a los resultados', async () => {
+      const { f, http, navegar, boton } = await abrir();
+      boton('Finalizar assessment').click();
+      f.detectChanges();
+      const p = http.expectOne(URL_FIN);
+      expect(p.request.body).toBeNull();
+      p.flush(exito);
+      expect(navegar).toHaveBeenCalledWith(['/presentacion', 'as-1', 'resultados']);
+    });
+
+    it('HU-R1-014 · Preguntas sin responder: indica cuántas faltan en un diálogo accesible y no finaliza todavía', async () => {
+      const { f, el, http, navegar, boton, estabilizar } = await abrir();
+      boton('Finalizar assessment').click();
+      http.expectOne(URL_FIN).flush(pendientes(2), sinConfirmar);
+      f.detectChanges();
+      await estabilizar();
+      const dialogo = el.querySelector('[role="dialog"]')!;
+      expect(dialogo.textContent).toContain('2 preguntas sin responder');
+      expect(dialogo.textContent).toContain('puntaje cero');
+      expect(dialogo.textContent).not.toContain('texto crudo');
+      expect(boton('Cancelar')).toBeDefined();
+      expect(boton('Finalizar de todos modos')).toBeDefined();
+      expect(navegar).not.toHaveBeenCalled();
+    });
+
+    it('con una sola pregunta sin responder usa el singular', async () => {
+      const { f, el, http, boton } = await abrir();
+      boton('Finalizar assessment').click();
+      http.expectOne(URL_FIN).flush(pendientes(1), sinConfirmar);
+      f.detectChanges();
+      expect(el.querySelector('[role="dialog"]')!.textContent).toContain('1 pregunta sin responder');
+      expect(el.querySelector('[role="dialog"]')!.textContent).not.toContain('1 preguntas');
+    });
+
+    it('HU-R1-014 · Preguntas sin responder: al confirmar reenvía con confirmar verdadero y lleva a los resultados', async () => {
+      const { f, http, navegar, boton } = await abrir();
+      boton('Finalizar assessment').click();
+      http.expectOne(URL_FIN).flush(pendientes(2), sinConfirmar);
+      f.detectChanges();
+      boton('Finalizar de todos modos').click();
+      f.detectChanges();
+      const p = http.expectOne(URL_FIN);
+      expect(p.request.body).toEqual({ confirmar: true });
+      expect(boton('Finalizar de todos modos').getAttribute('aria-busy')).toBe('true');
+      p.flush({ ...exito, preguntasSinResponder: 2 });
+      expect(navegar).toHaveBeenCalledWith(['/presentacion', 'as-1', 'resultados']);
+    });
+
+    it('Cancelar cierra el diálogo sin finalizar y devuelve el foco al botón Finalizar assessment', async () => {
+      const { f, el, http, boton, estabilizar } = await abrir();
+      (document.activeElement as HTMLElement).blur();
+      boton('Finalizar assessment').click();
+      http.expectOne(URL_FIN).flush(pendientes(2), sinConfirmar);
+      f.detectChanges();
+      await estabilizar();
+      boton('Cancelar').click();
+      f.detectChanges();
+      expect(el.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.activeElement).toBe(boton('Finalizar assessment'));
+    });
+
+    it('Escape cierra el diálogo sin finalizar', async () => {
+      const { f, el, http, boton, estabilizar } = await abrir();
+      boton('Finalizar assessment').click();
+      http.expectOne(URL_FIN).flush(pendientes(2), sinConfirmar);
+      f.detectChanges();
+      await estabilizar();
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      f.detectChanges();
+      expect(el.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    it('mientras se procesa la finalización se impide el doble clic', async () => {
+      const { f, http, boton } = await abrir();
+      boton('Finalizar assessment').click();
+      f.detectChanges();
+      expect(boton('Finalizar assessment').disabled).toBe(true);
+      expect(boton('Finalizar assessment').getAttribute('aria-busy')).toBe('true');
+      boton('Finalizar assessment').click();
+      http.expectOne(URL_FIN).flush(pendientes(2), sinConfirmar);
+      f.detectChanges();
+      expect(boton('Finalizar assessment').disabled).toBe(false);
+    });
+
+    it('un error de finalización se muestra traducido sin salir de la pantalla', async () => {
+      const { f, el, http, navegar, boton } = await abrir();
+      boton('Finalizar assessment').click();
+      http.expectOne(URL_FIN).flush({ codigo: 'ERROR_INTERNO', mensaje: 'texto crudo' }, { status: 500, statusText: 'x' });
+      f.detectChanges();
+      expect(el.querySelector('[aria-live]')!.textContent).toContain('Ocurrió un error inesperado.');
+      expect(el.textContent).not.toContain('texto crudo');
+      expect(navegar).not.toHaveBeenCalled();
+      expect(boton('Finalizar assessment').disabled).toBe(false);
+    });
+
+    it('un error al confirmar cierra el diálogo y lo muestra traducido sin salir de la pantalla', async () => {
+      const { f, el, http, navegar, boton } = await abrir();
+      boton('Finalizar assessment').click();
+      http.expectOne(URL_FIN).flush(pendientes(2), sinConfirmar);
+      f.detectChanges();
+      boton('Finalizar de todos modos').click();
+      http.expectOne(URL_FIN).flush({ codigo: 'SIN_CODIGO', mensaje: 'x' }, { status: 0, statusText: 'x' });
+      f.detectChanges();
+      expect(el.querySelector('[role="dialog"]')).toBeNull();
+      expect(el.querySelector('[aria-live]')!.textContent).toContain('No fue posible conectar con el servidor.');
+      expect(navegar).not.toHaveBeenCalled();
+    });
+
+    it('si la confirmación llega sin la cantidad, muestra el mensaje traducido y no abre el diálogo', async () => {
+      const { f, el, http, boton } = await abrir();
+      boton('Finalizar assessment').click();
+      http.expectOne(URL_FIN).flush({ codigo: 'CONFIRMACION_REQUERIDA', mensaje: 'texto crudo' }, sinConfirmar);
+      f.detectChanges();
+      expect(el.querySelector('[role="dialog"]')).toBeNull();
+      expect(el.querySelector('[aria-live]')!.textContent).toContain('Tienes preguntas sin responder.');
+      expect(el.textContent).not.toContain('texto crudo');
+    });
+
+    it('HU-R1-014 · Assessment no modificable: si el servidor responde que ya finalizó, lleva a los resultados', async () => {
+      const { f, http, navegar, boton } = await abrir();
+      boton('Finalizar assessment').click();
+      const e = http409('ASSESSMENT_FINALIZADO');
+      http.expectOne(URL_FIN).flush(e.body, e.opciones);
+      f.detectChanges();
+      expect(navegar).toHaveBeenCalledWith(['/presentacion', 'as-1', 'resultados']);
+    });
+
+    it('no se puede finalizar mientras se ejecuta o se envía código', async () => {
+      const { f, http, cargador, boton } = await abrir();
+      cargador.ultima.escribir('x');
+      boton('Ejecutar').click();
+      f.detectChanges();
+      expect(boton('Finalizar assessment').disabled).toBe(true);
+      http.expectOne(`${URL}/preguntas/p1/ejecutar`).flush({ compilacionExitosa: true, estado: 'Calificado', casos: [], tiempoRestanteSegundos: 3000 });
+      f.detectChanges();
+      expect(boton('Finalizar assessment').disabled).toBe(false);
+    });
+
+    it('con el tiempo agotado el botón Finalizar assessment queda inhabilitado', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      const { f, http, boton } = await abrir(detalle({ tiempoRestanteSegundos: 1 }));
+      vi.advanceTimersByTime(1000);
+      f.detectChanges();
+      expect(boton('Finalizar assessment').disabled).toBe(true);
+      http.expectOne(URL).flush(null, { status: 0, statusText: 'x' });
+    });
+  });
+
   it('una pregunta sin lenguajes permitidos informa que no puede resolverse y no habilita acciones', async () => {
     const datos = detalle();
     datos.preguntas[0] = { ...datos.preguntas[0], lenguajes: [] };
@@ -397,8 +614,34 @@ describe('PaginaResolucion', () => {
     expect(boton('Enviar').disabled).toBe(true);
   });
 
-  it('un assessment sin preguntas no rompe la pantalla', async () => {
-    const { el } = await abrir(detalle({ preguntas: [] }));
+  it('un assessment sin preguntas no rompe la pantalla e informa que no hay preguntas', async () => {
+    const { el, texto } = await abrir(detalle({ preguntas: [] }));
     expect(el.querySelector('app-editor-codigo')).toBeNull();
+    expect(texto()).toContain('Este assessment no tiene preguntas disponibles.');
+  });
+
+  it('Pulido de Release 1 · muestra el estado de carga hasta recibir el detalle', async () => {
+    const { f, el, http, estabilizar } = await abrir(null);
+    expect(el.querySelector('[role="status"]')!.textContent).toContain('Cargando');
+    http.expectOne(URL).flush(detalle());
+    await estabilizar();
+    f.detectChanges();
+    expect(el.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('Pulido de Release 1 · el estado de carga desaparece si el detalle falla', async () => {
+    const { f, el, http } = await abrir(null);
+    http.expectOne(URL).flush({ codigo: 'ERROR_INTERNO', mensaje: 'x' }, { status: 500, statusText: 'x' });
+    f.detectChanges();
+    expect(el.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('Pulido de Release 1 · el orden de tabulación sigue el orden visual y no usa tabindex positivo', async () => {
+    const { el } = await abrir();
+    const orden = [...el.querySelectorAll<HTMLElement>('button, select')]
+      .filter((e) => !e.closest('app-editor-codigo'))
+      .map((e) => (e.tagName === 'SELECT' ? 'select' : e.textContent!.trim().split('\n')[0].replace(/\s+/g, ' ').split(' ')[0]));
+    expect(orden).toEqual(['1.', '2.', 'select', 'Ejecutar', 'Enviar', 'Finalizar']);
+    expect([...el.querySelectorAll('[tabindex]')].every((e) => Number(e.getAttribute('tabindex')) <= 0)).toBe(true);
   });
 });

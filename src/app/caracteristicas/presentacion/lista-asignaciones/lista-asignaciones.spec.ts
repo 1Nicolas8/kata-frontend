@@ -12,11 +12,13 @@ function crear(asignaciones: Asignacion[], iniciando: string | null = null) {
   f.componentRef.setInput('iniciando', iniciando);
   const iniciar: string[] = [];
   const continuar: string[] = [];
+  const verResultados: string[] = [];
   f.componentInstance.iniciar.subscribe((id) => iniciar.push(id));
   f.componentInstance.continuar.subscribe((id) => continuar.push(id));
+  f.componentInstance.verResultados.subscribe((id) => verResultados.push(id));
   f.detectChanges();
   const el: HTMLElement = f.nativeElement;
-  return { f, el, iniciar, continuar, botones: () => [...el.querySelectorAll('button')] };
+  return { f, el, iniciar, continuar, verResultados, botones: () => [...el.querySelectorAll('button')] };
 }
 
 describe('ListaAsignaciones', () => {
@@ -50,10 +52,14 @@ describe('ListaAsignaciones', () => {
     expect(continuar).toEqual(['a1']);
   });
 
-  it('HU-R1-009 · Assessment finalizado: solo muestra el estado, sin acción para resolverlo', () => {
-    const { el, botones } = crear([{ ...base, estado: 'Finalizada' }]);
+  it('HU-R1-009 · Assessment finalizado: no ofrece resolverlo y solo permite ver sus resultados', () => {
+    const { el, botones, verResultados, iniciar, continuar } = crear([{ ...base, estado: 'Finalizada' }]);
     expect(el.querySelector('.estado')!.textContent!.trim()).toBe('Finalizada');
-    expect(botones()).toHaveLength(0);
+    expect(botones().map((b) => b.textContent!.trim())).toEqual(['Ver resultados']);
+    botones()[0].click();
+    expect(verResultados).toEqual(['a1']);
+    expect(iniciar).toEqual([]);
+    expect(continuar).toEqual([]);
   });
 
   it('mientras se inicia una asignación su botón queda en carga y se impide repetir la acción', () => {

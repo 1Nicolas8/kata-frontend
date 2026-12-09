@@ -59,7 +59,7 @@ describe('PaginaAsignaciones', () => {
     const { f, el, http } = crear();
     http.expectOne(URL).flush({ codigo: 'ERROR_INTERNO', mensaje: 'Error interno.' }, { status: 500, statusText: 'x' });
     f.detectChanges();
-    expect(el.querySelector('[aria-live]')!.textContent).toContain('Error interno.');
+    expect(el.querySelector('[aria-live]')!.textContent).toContain('Ocurrió un error inesperado.');
     expect(el.querySelector('.vacio')).toBeNull();
   });
 
@@ -105,6 +105,14 @@ describe('PaginaAsignaciones', () => {
     http.expectOne(URL).flush({ asignaciones: [asignacion({ estado: 'Finalizada' })] });
     f.detectChanges();
     expect(el.querySelector('.estado')!.textContent!.trim()).toBe('Finalizada');
-    expect(el.querySelector('article button')).toBeNull();
+    expect([...el.querySelectorAll('article button')].map((b) => b.textContent!.trim())).toEqual(['Ver resultados']);
+  });
+
+  it('HU-R1-015 · Resumen de resultados: una asignación Finalizada lleva a sus resultados', () => {
+    const { f, el, http, navegar } = crear();
+    http.expectOne(URL).flush({ asignaciones: [asignacion({ estado: 'Finalizada' })] });
+    f.detectChanges();
+    el.querySelector('button')!.click();
+    expect(navegar).toHaveBeenCalledWith(['/presentacion', 'a1', 'resultados']);
   });
 });

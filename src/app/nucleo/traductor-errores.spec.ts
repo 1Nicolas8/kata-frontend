@@ -120,4 +120,25 @@ describe('traducirError', () => {
   ])('traduce el código %s del candidato aunque el servidor cambie el texto', (codigo, esperado) => {
     expect(traducirError(http(409, { codigo, mensaje: 'texto del servidor' })).mensaje).toBe(esperado);
   });
+
+  it('HU-R1-014 · Preguntas sin responder: conserva la cantidad que informa el servidor', () => {
+    const r = traducirError(
+      http(409, { codigo: 'CONFIRMACION_REQUERIDA', mensaje: 'Tienes 2 pregunta(s) sin responder.', preguntasSinResponder: 2 }),
+    );
+    expect(r.codigo).toBe('CONFIRMACION_REQUERIDA');
+    expect(r.preguntasSinResponder).toBe(2);
+  });
+
+  it('un error sin cantidad de preguntas sin responder no la inventa', () => {
+    expect(traducirError(http(409, { codigo: 'ASSESSMENT_NO_INICIADO', mensaje: 'm' })).preguntasSinResponder).toBeUndefined();
+  });
+
+  it.each([
+    ['ASSESSMENT_NO_FINALIZADO', 'Los resultados solo están disponibles cuando el assessment ha finalizado.'],
+    ['ERROR_INTERNO', 'Ocurrió un error inesperado.'],
+    ['CONFIRMACION_REQUERIDA', 'Tienes preguntas sin responder. Confirma para finalizar; obtendrán puntaje cero.'],
+    ['ACCESO_DENEGADO', 'No tienes permiso para realizar esta acción.'],
+  ])('traduce el código %s sin mostrar el texto del servidor', (codigo, mensaje) => {
+    expect(traducirError(http(409, { codigo, mensaje: 'texto crudo del servidor' })).mensaje).toBe(mensaje);
+  });
 });
