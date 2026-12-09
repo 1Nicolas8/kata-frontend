@@ -105,4 +105,19 @@ describe('traducirError', () => {
   ])('%s se traduce a un mensaje comprensible', (codigo, mensaje) => {
     expect(traducirError(http(404, { codigo, mensaje: 'crudo' })).mensaje).toBe(mensaje);
   });
+
+  it.each([
+    ['TIEMPO_AGOTADO', 'El tiempo del assessment terminó.'],
+    ['LENGUAJE_NO_PERMITIDO_EN_PREGUNTA', 'El lenguaje seleccionado no está permitido para esta pregunta.'],
+    ['CODIGO_VACIO', 'Debes escribir una solución antes de ejecutar o enviar.'],
+    ['CODIGO_DEMASIADO_LARGO', 'El código supera el tamaño máximo permitido de 100000 caracteres.'],
+    ['CUERPO_DEMASIADO_GRANDE', 'El código enviado es demasiado grande.'],
+    ['ASSESSMENT_FINALIZADO', 'El assessment ya finalizó y no puede resolverse. Consulta tus resultados.'],
+    ['ASSESSMENT_NO_INICIADO', 'El assessment aún no ha sido iniciado.'],
+    ['ASIGNACION_NO_ENCONTRADA', 'La asignación indicada no existe.'],
+    ['PREGUNTA_NO_ENCONTRADA_EN_ASIGNACION', 'La pregunta indicada no pertenece al assessment.'],
+    ['PREGUNTA_SIN_CASOS', 'La pregunta no tiene casos de prueba disponibles.'],
+  ])('traduce el código %s del candidato aunque el servidor cambie el texto', (codigo, esperado) => {
+    expect(traducirError(http(409, { codigo, mensaje: 'texto del servidor' })).mensaje).toBe(esperado);
+  });
 });
