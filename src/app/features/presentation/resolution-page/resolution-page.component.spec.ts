@@ -7,6 +7,7 @@ import { EditorLoaderDouble } from '../../../shared/code-editor/editor-loader.do
 import { DetalleAsignacion } from '../models';
 import { plantillaInicial } from '../plantillas';
 import { PresentationService } from '../presentation.service';
+import { SessionRecordingService } from '../session-recording.service';
 import { ResolutionPageComponent } from './resolution-page.component';
 
 const URL = '/api/presentacion/asignaciones/as-1';
@@ -15,7 +16,7 @@ const http409 = (codigo: string, mensaje = 'texto del servidor') => ({ body: { c
 function detalle(extra: Partial<DetalleAsignacion> = {}): DetalleAsignacion {
   return {
     id: 'as-1', nombre: 'Algoritmos básicos', descripcion: 'd', tiempoLimiteMin: 60, estado: 'En curso',
-    fechaInicio: '2030-01-01T10:00:00.000Z', tiempoRestanteSegundos: 3540, puntajeAcumulado: 7,
+    fechaInicio: '2030-01-01T10:00:00.000Z', tiempoRestanteSegundos: 3540, puntajeAcumulado: 7, grabacionAceptada: false,
     preguntas: [
       {
         id: 'p1', orden: 1, titulo: 'Suma', descripcion: 'Suma dos números enteros.', puntaje: 10, estado: 'Sin responder', puntajeObtenido: 0,
@@ -34,8 +35,10 @@ function detalle(extra: Partial<DetalleAsignacion> = {}): DetalleAsignacion {
 
 async function abrir(datos: DetalleAsignacion | null = detalle()) {
   const cargador = new EditorLoaderDouble();
+  const grabacion = { iniciar: vi.fn().mockResolvedValue(undefined), detener: vi.fn(), establecerPreguntaActiva: vi.fn() };
   TestBed.configureTestingModule({
     providers: [
+      { provide: SessionRecordingService, useValue: grabacion },
       provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
       { provide: EditorLoader, useValue: cargador },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ idAsignacion: 'as-1' }) } } },
@@ -57,7 +60,7 @@ async function abrir(datos: DetalleAsignacion | null = detalle()) {
     await estabilizar();
   }
   const texto = () => el.textContent!.replace(/\s+/g, ' ');
-  return { f, el, http, servicio, navegar, cargador, estabilizar, boton, texto };
+  return { f, el, http, servicio, navegar, cargador, grabacion, estabilizar, boton, texto };
 }
 
 const casoOk = { entrada: '2 3', salidaEsperada: '5', salidaObtenida: '5', exitoso: true };
@@ -729,6 +732,69 @@ describe('ResolutionPageComponent', () => {
       await abrir();
       const css = [...document.querySelectorAll('style')].map((e) => e.textContent ?? '').join('\n');
       expect(css).toMatch(/\.resultado[^{]*:focus[^{]*\{[^}]*outline:\s*0/);
+    });
+  });
+
+  describe('grabación de la sesión', () => {
+    it('Reanudación: si el detalle trae la grabación aceptada y está En curso, inicia la grabación de la asignación', async () => {
+      const { grabacion } = await abrir(detalle({ grabacionAceptada: true }));
+      expect(grabacion.iniciar).toHaveBeenCalledWith('as-1');
+    });
+
+    it('Asignaciones anteriores: sin aceptación registrada no graba y la resolución no se bloquea', async () => {
+      const { grabacion, boton, el } = await abrir(detalle({ grabacionAceptada: false }));
+      expect(grabacion.iniciar).not.toHaveBeenCalled();
+      expect(el.querySelector('[aria-live]')!.textContent!.trim()).toBe('');
+      expect(boton('Enviar').disabled).toBe(false);
+    });
+
+    it('no inicia la grabación si la asignación no está En curso', async () => {
+      const { grabacion } = await abrir(detalle({ grabacionAceptada: true, estado: 'Pendiente' }));
+      expect(grabacion.iniciar).not.toHaveBeenCalled();
+    });
+
+    it('informa al servicio de la pregunta activa y la actualiza al cambiar de pregunta', async () => {
+      const { grabacion, el, estabilizar } = await abrir(detalle({ grabacionAceptada: true }));
+      expect(grabacion.establecerPreguntaActiva).toHaveBeenLastCalledWith('p1');
+      [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Par'))!.click();
+      await estabilizar();
+      expect(grabacion.establecerPreguntaActiva).toHaveBeenLastCalledWith('p2');
+    });
+
+    it('detiene la grabación al finalizar el assessment', async () => {
+      const { f, http, grabacion, boton } = await abrir(detalle({ grabacionAceptada: true }));
+      boton('Finalizar assessment').click();
+      f.detectChanges();
+      http.expectOne(`${URL}/finalizar`).flush({ estado: 'Finalizada', fechaFin: '2030-01-01T10:45:00.000Z', preguntasSinResponder: 0, puntajeAcumulado: 17 });
+      expect(grabacion.detener).toHaveBeenCalled();
+    });
+
+    it('detiene la grabación cuando se agota el tiempo', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      const { f, http, grabacion } = await abrir(detalle({ grabacionAceptada: true, tiempoRestanteSegundos: 2 }));
+      expect(grabacion.detener).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(2000);
+      f.detectChanges();
+      expect(grabacion.detener).toHaveBeenCalled();
+      const e = http409('ASSESSMENT_FINALIZADO');
+      http.expectOne(URL).flush(e.body, e.opciones);
+    });
+
+    it('detiene la grabación si el servidor responde TIEMPO_AGOTADO', async () => {
+      const { f, http, grabacion, boton } = await abrir(detalle({ grabacionAceptada: true }));
+      boton('Enviar').click();
+      f.detectChanges();
+      http
+        .expectOne(`${URL}/preguntas/p1/enviar`)
+        .flush({ codigo: 'TIEMPO_AGOTADO', mensaje: 'texto' }, { status: 409, statusText: 'x' });
+      expect(grabacion.detener).toHaveBeenCalled();
+      http.expectOne(URL).flush(detalle({ grabacionAceptada: true }));
+    });
+
+    it('detiene la grabación al salir de la página de resolución', async () => {
+      const { f, grabacion } = await abrir(detalle({ grabacionAceptada: true }));
+      f.destroy();
+      expect(grabacion.detener).toHaveBeenCalled();
     });
   });
 });

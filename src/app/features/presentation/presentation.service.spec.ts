@@ -22,12 +22,29 @@ describe('PresentationService', () => {
     expect(resultado).toEqual({ asignaciones: [], mensaje: 'No tienes evaluaciones asignadas.' });
   });
 
-  it('HU-R1-009 · Inicio del assessment llama al endpoint de inicio sin cuerpo', () => {
+  it('HU-R1-009 · Inicio del assessment llama al endpoint de inicio con la aceptación de la grabación', () => {
     servicio.iniciar('as-1').subscribe();
     const p = http.expectOne('/api/presentacion/asignaciones/as-1/iniciar');
     expect(p.request.method).toBe('POST');
-    expect(p.request.body).toBeNull();
+    expect(p.request.body).toEqual({ aceptaGrabacion: true });
     p.flush({});
+  });
+
+  it('Grabación de la sesión: consulta la configuración pública de la grabación', () => {
+    let resultado: unknown;
+    servicio.obtenerConfiguracionGrabacion().subscribe((r) => (resultado = r));
+    const p = http.expectOne('/api/presentacion/configuracion-grabacion');
+    expect(p.request.method).toBe('GET');
+    p.flush({ habilitada: false });
+    expect(resultado).toEqual({ habilitada: false });
+  });
+
+  it('Grabación de la sesión: guarda la URL de la grabación con PUT', () => {
+    servicio.guardarUrlGrabacion('as-1', 'https://ph.ejemplo.com/replay/x').subscribe();
+    const p = http.expectOne('/api/presentacion/asignaciones/as-1/grabacion');
+    expect(p.request.method).toBe('PUT');
+    expect(p.request.body).toEqual({ url: 'https://ph.ejemplo.com/replay/x' });
+    p.flush(null, { status: 204, statusText: 'No Content' });
   });
 
   it('HU-R1-009 · Reanudación del assessment consulta el detalle', () => {

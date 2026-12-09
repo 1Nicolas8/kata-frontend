@@ -11,6 +11,7 @@ const finalizada: ResumenResultado = {
   puntajeMaximo: 30,
   tiempoConsumidoSegundos: 1230,
   fechaFin: '2030-01-01T10:20:30.000Z',
+  grabacion: { aceptadaEn: '2030-01-01T10:00:00.000Z', url: null },
 };
 const enCurso: ResumenResultado = { ...finalizada, idAsignacion: 'as2', estado: 'En curso', fechaFin: null, tiempoConsumidoSegundos: 3725 };
 
@@ -59,5 +60,14 @@ describe('ResultadosTableComponent', () => {
     expect(boton.getAttribute('title')).toBe('Ver detalle del resultado de Carlos Candidato');
     boton.click();
     expect(emitidos).toEqual([finalizada]);
+  });
+
+  it('Grabación de la sesión: una insignia discreta Grabada aparece solo cuando hay URL de la grabación', () => {
+    const conUrl = { ...finalizada, idAsignacion: 'as3', grabacion: { aceptadaEn: '2030-01-01T10:00:00.000Z', url: 'https://ph.ejemplo.com/replay/s1' } };
+    const { el } = crear([finalizada, conUrl]);
+    const filas = [...el.querySelectorAll('tbody tr')];
+    expect(filas[0].querySelector('.grabada')).toBeNull();
+    expect(filas[1].querySelector('.grabada')!.textContent!.trim()).toBe('Grabada');
+    expect(filas[1].querySelector('td[data-label="Estado"] .grabada')).not.toBeNull();
   });
 });

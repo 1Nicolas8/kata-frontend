@@ -15,6 +15,7 @@ const detalle: DetalleResultado = {
   puntajeMaximo: 30,
   tiempoConsumidoSegundos: 1230,
   fechaFin: '2030-01-01T10:20:30.000Z',
+  grabacion: { aceptadaEn: '2030-01-01T10:00:00.000Z', url: null },
   preguntas: [
     { id: 'p1', titulo: 'Suma de dos números', orden: 1, puntajeMaximo: 10, lenguaje: { id: 3, nombre: 'Python' }, casosExitosos: 1, casosTotales: 3, puntajeObtenido: 3.33, cantidadEnvios: 2, sinEnvios: false },
     { id: 'p2', titulo: 'Resta de dos números', orden: 2, puntajeMaximo: 20, lenguaje: null, casosExitosos: 0, casosTotales: 2, puntajeObtenido: 0, cantidadEnvios: 0, sinEnvios: true },
@@ -137,5 +138,50 @@ describe('ResultadoDetailPageComponent', () => {
     expect(el.querySelector('app-alert-message')!.textContent).toContain('La asignación indicada no existe.');
     expect(el.querySelector('table')).toBeNull();
     expect(el.textContent).not.toContain('Cargando');
+  });
+
+  describe('grabación de la sesión', () => {
+    const bloque = (el: HTMLElement) => el.querySelector('section.grabacion')!;
+    const cargarCon = (grabacion: { aceptadaEn: string | null; url: string | null }) => {
+      const ctx = crear();
+      ctx.http.expectOne(BASE).flush({ ...detalle, grabacion });
+      ctx.f.detectChanges();
+      return ctx;
+    };
+
+    it('muestra el bloque Grabación de la sesión con la fecha y hora de aceptación del aviso', () => {
+      const { el } = cargarCon({ aceptadaEn: '2030-01-01T10:00:00.000Z', url: null });
+      expect(bloque(el).querySelector('h2')!.textContent).toBe('Grabación de la sesión');
+      expect(bloque(el).textContent).toMatch(/Aviso aceptado el \d{2}\/\d{2}\/\d{4},? \d{2}:\d{2}/);
+    });
+
+    it('con URL https ofrece el enlace Ver grabación que abre en otra pestaña de forma segura', () => {
+      const { el } = cargarCon({ aceptadaEn: '2030-01-01T10:00:00.000Z', url: 'https://ph.ejemplo.com/replay/s1' });
+      const enlace = bloque(el).querySelector<HTMLAnchorElement>('a')!;
+      expect(enlace.textContent!.trim()).toBe('Ver grabación');
+      expect(enlace.getAttribute('href')).toBe('https://ph.ejemplo.com/replay/s1');
+      expect(enlace.getAttribute('target')).toBe('_blank');
+      expect(enlace.getAttribute('rel')).toBe('noopener noreferrer');
+    });
+
+    it.each([['http://ph.ejemplo.com/replay/s1'], ['javascript:alert(1)'], ['no es una url']])(
+      'si la URL no es https (%s) no crea el enlace y dice Grabación no disponible',
+      (url) => {
+        const { el } = cargarCon({ aceptadaEn: '2030-01-01T10:00:00.000Z', url });
+        expect(bloque(el).querySelector('a')).toBeNull();
+        expect(bloque(el).textContent).toContain('Grabación no disponible');
+      },
+    );
+
+    it('sin URL guardada dice Grabación no disponible', () => {
+      const { el } = cargarCon({ aceptadaEn: '2030-01-01T10:00:00.000Z', url: null });
+      expect(bloque(el).querySelector('a')).toBeNull();
+      expect(bloque(el).textContent).toContain('Grabación no disponible');
+    });
+
+    it('si no hay aceptación registrada lo indica', () => {
+      const { el } = cargarCon({ aceptadaEn: null, url: null });
+      expect(bloque(el).textContent).toContain('Sin aceptación registrada');
+    });
   });
 });

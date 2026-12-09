@@ -15,6 +15,7 @@ const resultado: ResumenResultado = {
   puntajeMaximo: 30,
   tiempoConsumidoSegundos: 1230,
   fechaFin: '2030-01-01T10:20:30.000Z',
+  grabacion: { aceptadaEn: '2030-01-01T10:00:00.000Z', url: null },
 };
 
 function crear() {

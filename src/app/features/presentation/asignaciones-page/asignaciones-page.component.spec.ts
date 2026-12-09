@@ -70,17 +70,66 @@ describe('AsignacionesPageComponent', () => {
     expect(el.textContent).toContain('El tiempo del assessment terminó.');
   });
 
-  it('HU-R1-009 · Inicio del assessment: llama al endpoint de inicio y lleva a la pantalla de resolución', () => {
+  const aceptarAviso = (f: { detectChanges(): void }, el: HTMLElement) => {
+    el.querySelector<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')!.click();
+    f.detectChanges();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Aceptar e iniciar')!.click();
+    f.detectChanges();
+  };
+
+  it('Aviso de grabación: Iniciar abre el aviso y todavía no llama al endpoint de inicio', () => {
+    const { f, el, http } = crear();
+    http.expectOne(URL).flush({ asignaciones: [asignacion()] });
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('article button')!.click();
+    f.detectChanges();
+    expect(el.querySelector('[role="dialog"]')).not.toBeNull();
+    http.expectNone(`${URL}/a1/iniciar`);
+  });
+
+  it('Aviso de grabación: Cancelar cierra el aviso sin iniciar', () => {
     const { f, el, http, navegar } = crear();
     http.expectOne(URL).flush({ asignaciones: [asignacion()] });
     f.detectChanges();
     el.querySelector<HTMLButtonElement>('article button')!.click();
     f.detectChanges();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Cancelar')!.click();
+    f.detectChanges();
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    http.expectNone(`${URL}/a1/iniciar`);
+    expect(navegar).not.toHaveBeenCalled();
+  });
+
+  it('HU-R1-009 · Inicio del assessment: al aceptar el aviso llama al endpoint de inicio con la aceptación y lleva a la resolución', () => {
+    const { f, el, http, navegar } = crear();
+    http.expectOne(URL).flush({ asignaciones: [asignacion()] });
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('article button')!.click();
+    f.detectChanges();
+    aceptarAviso(f, el);
     expect(el.querySelector<HTMLButtonElement>('article button')!.disabled).toBe(true);
     const p = http.expectOne(`${URL}/a1/iniciar`);
     expect(p.request.method).toBe('POST');
+    expect(p.request.body).toEqual({ aceptaGrabacion: true });
     p.flush({});
+    f.detectChanges();
     expect(navegar).toHaveBeenCalledWith(['/presentacion', 'a1']);
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('Aviso de grabación: si el inicio falla con GRABACION_NO_ACEPTADA cierra el aviso y muestra el error traducido', () => {
+    const { f, el, http, navegar } = crear();
+    http.expectOne(URL).flush({ asignaciones: [asignacion()] });
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('article button')!.click();
+    f.detectChanges();
+    aceptarAviso(f, el);
+    http.expectOne(`${URL}/a1/iniciar`).flush({ codigo: 'GRABACION_NO_ACEPTADA', mensaje: 'x' }, { status: 400, statusText: 'x' });
+    f.detectChanges();
+    expect(navegar).not.toHaveBeenCalled();
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(el.textContent).toContain('Debes aceptar el aviso de grabación para iniciar la evaluación.');
+    http.expectOne(URL).flush({ asignaciones: [asignacion()] });
   });
 
   it('HU-R1-009 · Reanudación del assessment: Continuar lleva a la resolución sin iniciar de nuevo', () => {
@@ -96,6 +145,8 @@ describe('AsignacionesPageComponent', () => {
     http.expectOne(URL).flush({ asignaciones: [asignacion()] });
     f.detectChanges();
     el.querySelector<HTMLButtonElement>('article button')!.click();
+    f.detectChanges();
+    aceptarAviso(f, el);
     http
       .expectOne(`${URL}/a1/iniciar`)
       .flush({ codigo: 'ASSESSMENT_FINALIZADO', mensaje: 'texto' }, { status: 409, statusText: 'x' });

@@ -122,6 +122,8 @@ describe('translateError', () => {
   });
 
   it.each([
+    ['GRABACION_NO_ACEPTADA', 'Debes aceptar el aviso de grabación para iniciar la evaluación.'],
+    ['URL_GRABACION_INVALIDA', 'El enlace de la grabación no es válido.'],
     ['TIEMPO_AGOTADO', 'El tiempo del assessment terminó.'],
     ['LENGUAJE_NO_PERMITIDO_EN_PREGUNTA', 'El lenguaje seleccionado no está permitido para esta pregunta.'],
     ['CODIGO_VACIO', 'Debes escribir una solución antes de ejecutar o enviar.'],
