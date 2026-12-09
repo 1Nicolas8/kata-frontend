@@ -6,6 +6,8 @@ import {
   ListadoAsignaciones,
   ResultadoEjecucion,
   ResultadoEnvio,
+  ResultadoFinalizacion,
+  ResultadosAssessment,
   SolicitudCodigo,
 } from './modelos';
 
@@ -34,6 +36,15 @@ export class PresentacionServicio {
 
   enviar(idAsignacion: string, idPregunta: string, solicitud: SolicitudCodigo): Observable<ResultadoEnvio> {
     return this.http.post<ResultadoEnvio>(`${URL}/${idAsignacion}/preguntas/${idPregunta}/enviar`, solicitud);
+  }
+
+  /** Sin `confirmar` el servidor avisa si hay preguntas sin responder (409 CONFIRMACION_REQUERIDA). */
+  finalizar(idAsignacion: string, confirmar = false): Observable<ResultadoFinalizacion> {
+    return this.http.post<ResultadoFinalizacion>(`${URL}/${idAsignacion}/finalizar`, confirmar ? { confirmar: true } : null);
+  }
+
+  obtenerResultados(idAsignacion: string): Observable<ResultadosAssessment> {
+    return this.http.get<ResultadosAssessment>(`${URL}/${idAsignacion}/resultados`);
   }
 
   /** Deja un mensaje para que el listado lo muestre al volver a él (por ejemplo, tiempo agotado). */

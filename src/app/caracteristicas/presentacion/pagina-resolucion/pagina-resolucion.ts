@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Aviso } from '../../../compartido/aviso/aviso';
 import { Boton } from '../../../compartido/boton/boton';
 import { Cronometro } from '../../../compartido/cronometro/cronometro';
+import { DialogoConfirmacion } from '../../../compartido/dialogo-confirmacion/dialogo-confirmacion';
 import { EditorCodigo } from '../../../compartido/editor-codigo/editor-codigo';
-import { traducirError } from '../../../nucleo/traductor-errores';
+import { ErrorTraducido, traducirError } from '../../../nucleo/traductor-errores';
 import { DetalleAsignacion, ResultadoEjecucion as ResultadoEjecucionModelo, ResultadoEnvio as ResultadoEnvioModelo } from '../modelos';
 import { ListaPreguntasResolucion } from '../lista-preguntas-resolucion/lista-preguntas-resolucion';
 import { LENGUAJE_EDITOR_POR_ID, plantillaInicial } from '../plantillas';
@@ -16,7 +17,6 @@ const MENSAJE_TIEMPO_AGOTADO = 'El tiempo del assessment terminó.';
 const MENSAJE_CODIGO_VACIO = 'Debes escribir una solución antes de ejecutar o enviar.';
 /** Errores tras los cuales no tiene sentido seguir en la pantalla de resolución. */
 const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
-  'ASSESSMENT_FINALIZADO',
   'ASSESSMENT_NO_INICIADO',
   'ASIGNACION_NO_ENCONTRADA',
   'IDENTIFICADOR_INVALIDO',
@@ -24,7 +24,7 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
 
 @Component({
   selector: 'app-pagina-resolucion',
-  imports: [Aviso, Boton, Cronometro, EditorCodigo, ListaPreguntasResolucion, ResultadoEjecucion, ResultadoEnvio],
+  imports: [Aviso, Boton, Cronometro, DialogoConfirmacion, EditorCodigo, ListaPreguntasResolucion, ResultadoEjecucion, ResultadoEnvio],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (detalle(); as asignacion) {
@@ -36,8 +36,14 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
         </div>
       </header>
     }
+    @if (cargando()) {
+      <p role="status" class="tenue">Cargando…</p>
+    }
     <app-aviso [mensaje]="aviso()" />
     @if (detalle(); as asignacion) {
+      @if (asignacion.preguntas.length === 0) {
+        <p class="vacio">Este assessment no tiene preguntas disponibles.</p>
+      }
       <div class="cuerpo">
         <app-lista-preguntas-resolucion
           [preguntas]="asignacion.preguntas"
@@ -83,6 +89,16 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
               Ejecutar
             </app-boton>
             <app-boton [cargando]="accion() === 'enviando'" [deshabilitado]="!puedeActuar()" (click)="enviar()">Enviar</app-boton>
+            <app-boton
+              #botonFinalizar
+              class="finalizar"
+              variante="secundario"
+              [cargando]="finalizando() && sinResponder() === null"
+              [deshabilitado]="!puedeFinalizar()"
+              (click)="finalizar()"
+            >
+              Finalizar assessment
+            </app-boton>
           </div>
           @if (resultadoEjecucion(); as resultado) {
             <app-resultado-ejecucion [resultado]="resultado" />
@@ -93,11 +109,23 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
         </section>
       </div>
     }
+    @if (sinResponder(); as cantidad) {
+      <app-dialogo-confirmacion
+        titulo="Finalizar assessment"
+        [mensaje]="mensajeConfirmacion(cantidad)"
+        textoConfirmar="Finalizar de todos modos"
+        textoCancelar="Cancelar"
+        [procesando]="finalizando()"
+        (confirmar)="confirmarFinalizacion()"
+        (cancelar)="cancelarFinalizacion()"
+      />
+    }
   `,
   styles: `
     :host { display: grid; gap: var(--espacio-4); align-content: start; }
     .encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-4); }
     h1 { font-size: 1.5rem; }
+    .tenue, .vacio { color: var(--color-texto-suave); }
     .indicadores { display: flex; align-items: center; gap: var(--espacio-5); }
     .puntaje { font-weight: 600; color: var(--color-marino-800); }
     .cuerpo { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: var(--espacio-5); align-items: start; }
@@ -109,7 +137,8 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
     code { font-family: ui-monospace, Menlo, Consolas, monospace; }
     .herramientas { display: flex; align-items: center; gap: var(--espacio-3); }
     select { min-height: 40px; padding: 0 var(--espacio-3); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); background: var(--color-superficie); }
-    .acciones { display: flex; gap: var(--espacio-3); }
+    .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
+    .finalizar { margin-left: auto; }
     .sin-lenguajes { color: var(--color-texto-suave); }
     @media (max-width: 800px) { .cuerpo { grid-template-columns: 1fr; } }
   `,
@@ -117,14 +146,20 @@ const CODIGOS_QUE_VUELVEN_AL_LISTADO = new Set([
 export class PaginaResolucion {
   private readonly servicio = inject(PresentacionServicio);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly botonFinalizar = viewChild('botonFinalizar', { read: ElementRef<HTMLElement> });
   private readonly idAsignacion = inject(ActivatedRoute).snapshot.paramMap.get('idAsignacion') ?? '';
 
   protected readonly detalle = signal<DetalleAsignacion | null>(null);
+  protected readonly cargando = signal(true);
   protected readonly aviso = signal<string | null>(null);
   protected readonly tiempoAgotado = signal(false);
   protected readonly accion = signal<'ninguna' | 'ejecutando' | 'enviando'>('ninguna');
   protected readonly resultadoEjecucion = signal<ResultadoEjecucionModelo | null>(null);
   protected readonly resultadoEnvio = signal<ResultadoEnvioModelo | null>(null);
+  protected readonly finalizando = signal(false);
+  /** Cantidad de preguntas sin responder que el servidor pidió confirmar; abre el diálogo. */
+  protected readonly sinResponder = signal<number | null>(null);
   private readonly preguntaElegida = signal<string | null>(null);
   private readonly lenguajePorPregunta = signal<Record<string, number>>({});
   private readonly codigos = signal<Record<string, string>>({});
@@ -146,11 +181,18 @@ export class PaginaResolucion {
   });
   protected readonly bloqueado = computed(() => this.tiempoAgotado() || this.accion() !== 'ninguna');
   protected readonly puedeActuar = computed(() => this.lenguajeActual() !== null && !this.bloqueado());
+  protected readonly puedeFinalizar = computed(() => !this.bloqueado() && !this.finalizando());
 
   constructor() {
     this.servicio.obtenerDetalle(this.idAsignacion).subscribe({
-      next: (d) => this.recibirDetalle(d),
-      error: (e: unknown) => this.manejarError(e),
+      next: (d) => {
+        this.cargando.set(false);
+        this.recibirDetalle(d);
+      },
+      error: (e: unknown) => {
+        this.cargando.set(false);
+        this.manejarError(e);
+      },
     });
   }
 
@@ -183,7 +225,7 @@ export class PaginaResolucion {
         this.accion.set('ninguna');
         this.resultadoEnvio.set(null);
         this.resultadoEjecucion.set(resultado);
-        this.sincronizar();
+        this.resincronizar(resultado.tiempoRestanteSegundos);
       },
       error: (e: unknown) => this.manejarError(e),
     });
@@ -198,7 +240,8 @@ export class PaginaResolucion {
         this.accion.set('ninguna');
         this.resultadoEjecucion.set(null);
         this.resultadoEnvio.set(resultado);
-        this.sincronizar();
+        this.registrarEnvio(solicitud.idPregunta, resultado);
+        this.resincronizar(resultado.tiempoRestanteSegundos);
       },
       error: (e: unknown) => this.manejarError(e),
     });
@@ -209,6 +252,26 @@ export class PaginaResolucion {
     this.tiempoAgotado.set(true);
     this.aviso.set(MENSAJE_TIEMPO_AGOTADO);
     this.sincronizar();
+  }
+
+  protected finalizar(): void {
+    if (!this.puedeFinalizar()) return;
+    this.aviso.set(null);
+    this.pedirFinalizacion(false);
+  }
+
+  protected confirmarFinalizacion(): void {
+    if (!this.finalizando()) this.pedirFinalizacion(true);
+  }
+
+  protected cancelarFinalizacion(): void {
+    this.cerrarDialogo();
+  }
+
+  protected mensajeConfirmacion(cantidad: number): string {
+    return cantidad === 1
+      ? 'Tienes 1 pregunta sin responder. Si finalizas ahora, obtendrá puntaje cero.'
+      : `Tienes ${cantidad} preguntas sin responder. Si finalizas ahora, obtendrán puntaje cero.`;
   }
 
   private clave(): string | null {
@@ -230,20 +293,71 @@ export class PaginaResolucion {
     return { idPregunta: pregunta.id, cuerpo: { idLenguaje: lenguaje, codigo } };
   }
 
+  private pedirFinalizacion(confirmar: boolean): void {
+    this.finalizando.set(true);
+    this.servicio.finalizar(this.idAsignacion, confirmar).subscribe({
+      next: () => this.irAResultados(),
+      error: (e: unknown) => {
+        this.finalizando.set(false);
+        const traducido = traducirError(e);
+        if (!confirmar && traducido.codigo === 'CONFIRMACION_REQUERIDA' && traducido.preguntasSinResponder !== undefined) {
+          this.sinResponder.set(traducido.preguntasSinResponder);
+          return;
+        }
+        this.cerrarDialogo();
+        this.manejarError(e);
+      },
+    });
+  }
+
+  private cerrarDialogo(): void {
+    if (this.sinResponder() === null) return;
+    this.sinResponder.set(null);
+    afterNextRender(() => this.botonFinalizar()?.nativeElement.querySelector('button')?.focus(), { injector: this.injector });
+  }
+
+  /** Registra en pantalla el resultado de un envío: puntaje acumulado y estado de la pregunta enviada. */
+  private registrarEnvio(idPregunta: string, resultado: ResultadoEnvioModelo): void {
+    this.detalle.update((actual) =>
+      actual === null
+        ? actual
+        : {
+            ...actual,
+            puntajeAcumulado: resultado.puntajeAcumulado,
+            preguntas: actual.preguntas.map((p) =>
+              p.id === idPregunta ? { ...p, estado: 'Respondida', puntajeObtenido: resultado.puntaje } : p,
+            ),
+          },
+    );
+  }
+
+  /** Usa el tiempo restante que trae la respuesta; si faltara, consulta el detalle como respaldo. */
+  private resincronizar(tiempoRestanteSegundos: number | undefined): void {
+    if (tiempoRestanteSegundos === undefined) {
+      this.sincronizar();
+      return;
+    }
+    this.detalle.update((actual) => (actual === null ? actual : { ...actual, tiempoRestanteSegundos }));
+    this.concederTiempo(tiempoRestanteSegundos);
+  }
+
   /** Vuelve a consultar el detalle: es la fuente de verdad del tiempo restante, el puntaje y el estado de las preguntas. */
   private sincronizar(): void {
     this.servicio.obtenerDetalle(this.idAsignacion).subscribe({
       next: (d) => this.recibirDetalle(d),
       error: (e: unknown) => {
-        const traducido = traducirError(e);
-        if (CODIGOS_QUE_VUELVEN_AL_LISTADO.has(traducido.codigo)) this.volverAlListado(traducido.mensaje);
+        this.redirigirSiCorresponde(traducirError(e));
       },
     });
   }
 
   private recibirDetalle(detalle: DetalleAsignacion): void {
     this.detalle.set(detalle);
-    if (detalle.tiempoRestanteSegundos > 0) {
+    this.concederTiempo(detalle.tiempoRestanteSegundos);
+  }
+
+  private concederTiempo(tiempoRestanteSegundos: number): void {
+    if (tiempoRestanteSegundos > 0) {
       this.tiempoAgotado.set(false);
       if (this.aviso() === MENSAJE_TIEMPO_AGOTADO) this.aviso.set(null);
     }
@@ -252,10 +366,7 @@ export class PaginaResolucion {
   private manejarError(error: unknown): void {
     const traducido = traducirError(error);
     this.accion.set('ninguna');
-    if (CODIGOS_QUE_VUELVEN_AL_LISTADO.has(traducido.codigo)) {
-      this.volverAlListado(traducido.mensaje);
-      return;
-    }
+    if (this.redirigirSiCorresponde(traducido)) return;
     this.aviso.set(traducido.mensaje);
     if (traducido.codigo === 'TIEMPO_AGOTADO') {
       this.tiempoAgotado.set(true);
@@ -263,8 +374,21 @@ export class PaginaResolucion {
     }
   }
 
-  private volverAlListado(mensaje: string): void {
-    this.servicio.publicarAviso(mensaje);
-    void this.router.navigate(['/presentacion']);
+  /** Un assessment finalizado lleva a sus resultados; otros estados sin sentido para resolver, al listado. */
+  private redirigirSiCorresponde(traducido: ErrorTraducido): boolean {
+    if (traducido.codigo === 'ASSESSMENT_FINALIZADO') {
+      this.irAResultados();
+      return true;
+    }
+    if (CODIGOS_QUE_VUELVEN_AL_LISTADO.has(traducido.codigo)) {
+      this.servicio.publicarAviso(traducido.mensaje);
+      void this.router.navigate(['/presentacion']);
+      return true;
+    }
+    return false;
+  }
+
+  private irAResultados(): void {
+    void this.router.navigate(['/presentacion', this.idAsignacion, 'resultados']);
   }
 }

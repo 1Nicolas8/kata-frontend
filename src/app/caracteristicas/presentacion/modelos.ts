@@ -68,6 +68,8 @@ export interface ResultadoEjecucion {
   estado: EstadoCalificacion;
   mensajeError?: string;
   casos: CasoEjecutado[];
+  /** Presente en las respuestas actuales; si faltara, la pantalla consulta el detalle como respaldo. */
+  tiempoRestanteSegundos?: number;
 }
 
 export interface ResultadoEnvio {
@@ -83,4 +85,39 @@ export interface ResultadoEnvio {
   casosVisibles: CasoEjecutado[];
   casosOcultos: { total: number; exitosos: number };
   puntajeAcumulado: number;
+  tiempoRestanteSegundos?: number;
+}
+
+export interface ResultadoFinalizacion {
+  estado: 'Finalizada';
+  fechaFin: string;
+  preguntasSinResponder: number;
+  puntajeAcumulado: number;
+}
+
+export interface ResultadoPregunta {
+  id: string;
+  orden: number;
+  titulo: string;
+  estado: EstadoPregunta;
+  correcta: boolean;
+  casosExitosos: number;
+  casosTotales: number;
+  porcentajeCasosExitosos: number;
+  puntaje: number;
+  puntajeObtenido: number;
+}
+
+export interface ResultadosAssessment {
+  id: string;
+  nombre: string;
+  estado: 'Finalizada';
+  fechaInicio: string;
+  fechaFin: string;
+  tiempoConsumidoSegundos: number;
+  puntajeObtenido: number;
+  puntajeMaximo: number;
+  preguntasCorrectas: number;
+  preguntasIncorrectas: number;
+  preguntas: ResultadoPregunta[];
 }

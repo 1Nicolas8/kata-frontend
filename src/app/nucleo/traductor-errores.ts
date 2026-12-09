@@ -6,6 +6,7 @@ export interface ErrorTraducido {
   mensaje: string;
   campos: Record<string, string>;
   faltantes: string[];
+  preguntasSinResponder?: number;
 }
 
 const MENSAJE_GENERICO = 'Ocurrió un error inesperado.';
@@ -43,6 +44,10 @@ const MENSAJE_POR_CODIGO: Record<string, string> = {
   ASIGNACION_NO_ENCONTRADA: 'La asignación indicada no existe.',
   PREGUNTA_NO_ENCONTRADA_EN_ASIGNACION: 'La pregunta indicada no pertenece al assessment.',
   PREGUNTA_SIN_CASOS: 'La pregunta no tiene casos de prueba disponibles.',
+  ASSESSMENT_NO_FINALIZADO: 'Los resultados solo están disponibles cuando el assessment ha finalizado.',
+  CONFIRMACION_REQUERIDA: 'Tienes preguntas sin responder. Confirma para finalizar; obtendrán puntaje cero.',
+  ERROR_INTERNO: MENSAJE_GENERICO,
+  ACCESO_DENEGADO: 'No tienes permiso para realizar esta acción.',
 };
 
 function esErrorApi(valor: unknown): valor is ErrorApi {
@@ -74,5 +79,7 @@ export function traducirError(error: unknown): ErrorTraducido {
     campos[campo] = mensaje;
   }
   const mensaje = MENSAJE_POR_CODIGO[cuerpo.codigo] ?? cuerpo.mensaje;
-  return { codigo: cuerpo.codigo, mensaje, campos, faltantes: cuerpo.faltantes ?? [] };
+  const traducido: ErrorTraducido = { codigo: cuerpo.codigo, mensaje, campos, faltantes: cuerpo.faltantes ?? [] };
+  if (typeof cuerpo.preguntasSinResponder === 'number') traducido.preguntasSinResponder = cuerpo.preguntasSinResponder;
+  return traducido;
 }

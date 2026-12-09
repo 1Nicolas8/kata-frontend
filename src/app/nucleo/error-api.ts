@@ -3,4 +3,5 @@ export interface ErrorApi {
   mensaje: string;
   campos?: string[];
   faltantes?: string[];
+  preguntasSinResponder?: number;
 }
