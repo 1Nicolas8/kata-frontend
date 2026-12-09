@@ -5,6 +5,7 @@ export interface ErrorTraducido {
   codigo: string;
   mensaje: string;
   campos: Record<string, string>;
+  faltantes: string[];
 }
 
 const MENSAJE_GENERICO = 'Ocurrió un error inesperado.';
@@ -12,6 +13,26 @@ const CAMPO_POR_CODIGO: Record<string, string> = {
   CORREO_YA_REGISTRADO: 'correo',
   CORREO_INVALIDO: 'correo',
   CLAVE_INVALIDA: 'clave',
+};
+const MENSAJE_CAMPO_POR_CODIGO: Record<string, [string, string]> = {
+  NOMBRE_INVALIDO: ['nombre', 'El nombre no puede superar los 150 caracteres.'],
+  TITULO_INVALIDO: ['titulo', 'El título no puede superar los 150 caracteres.'],
+  LENGUAJE_NO_PERMITIDO: ['lenguajes', 'Alguno de los lenguajes seleccionados no está soportado.'],
+};
+const MENSAJE_NUMERICO_POR_CAMPO: Record<string, string> = {
+  tiempoLimiteMin: 'Ingresa un número entero entre 1 y 600.',
+  cantidadPreguntas: 'Ingresa un número entero entre 1 y 50.',
+  puntaje: 'Ingresa un número entero entre 1 y 32767.',
+};
+const MENSAJE_NUMERICO_GENERAL = 'Ingresa un número entero mayor que cero.';
+const MENSAJE_POR_CODIGO: Record<string, string> = {
+  LIMITE_PREGUNTAS_ALCANZADO: 'El assessment ya alcanzó la cantidad de preguntas definida.',
+  ASIGNACION_DUPLICADA: 'El assessment ya está asignado a alguno de los candidatos seleccionados.',
+  ASSESSMENT_INCOMPLETO: 'El assessment está incompleto y no puede asignarse.',
+  ASSESSMENT_NO_ENCONTRADO: 'El assessment indicado no existe.',
+  PREGUNTA_NO_ENCONTRADA: 'La pregunta indicada no existe.',
+  CANDIDATO_NO_ENCONTRADO: 'Alguno de los candidatos seleccionados no existe.',
+  IDENTIFICADOR_INVALIDO: 'El identificador indicado no es válido.',
 };
 
 function esErrorApi(valor: unknown): valor is ErrorApi {
@@ -22,20 +43,26 @@ function esErrorApi(valor: unknown): valor is ErrorApi {
 
 export function traducirError(error: unknown): ErrorTraducido {
   if (!(error instanceof HttpErrorResponse)) {
-    return { codigo: 'ERROR_INESPERADO', mensaje: MENSAJE_GENERICO, campos: {} };
+    return { codigo: 'ERROR_INESPERADO', mensaje: MENSAJE_GENERICO, campos: {}, faltantes: [] };
   }
   if (error.status === 0) {
-    return { codigo: 'SIN_CONEXION', mensaje: 'No fue posible conectar con el servidor.', campos: {} };
+    return { codigo: 'SIN_CONEXION', mensaje: 'No fue posible conectar con el servidor.', campos: {}, faltantes: [] };
   }
   const cuerpo: unknown = error.error;
   if (!esErrorApi(cuerpo)) {
-    return { codigo: 'ERROR_INESPERADO', mensaje: MENSAJE_GENERICO, campos: {} };
+    return { codigo: 'ERROR_INESPERADO', mensaje: MENSAJE_GENERICO, campos: {}, faltantes: [] };
   }
   const campos: Record<string, string> = {};
   if (cuerpo.codigo === 'CAMPOS_OBLIGATORIOS') {
     for (const campo of cuerpo.campos ?? []) campos[campo] = 'Este campo es obligatorio.';
+  } else if (cuerpo.codigo === 'VALORES_NUMERICOS_INVALIDOS') {
+    for (const campo of cuerpo.campos ?? []) campos[campo] = MENSAJE_NUMERICO_POR_CAMPO[campo] ?? MENSAJE_NUMERICO_GENERAL;
   } else if (cuerpo.codigo in CAMPO_POR_CODIGO) {
     campos[CAMPO_POR_CODIGO[cuerpo.codigo]] = cuerpo.mensaje;
+  } else if (cuerpo.codigo in MENSAJE_CAMPO_POR_CODIGO) {
+    const [campo, mensaje] = MENSAJE_CAMPO_POR_CODIGO[cuerpo.codigo];
+    campos[campo] = mensaje;
   }
-  return { codigo: cuerpo.codigo, mensaje: cuerpo.mensaje, campos };
+  const mensaje = MENSAJE_POR_CODIGO[cuerpo.codigo] ?? cuerpo.mensaje;
+  return { codigo: cuerpo.codigo, mensaje, campos, faltantes: cuerpo.faltantes ?? [] };
 }

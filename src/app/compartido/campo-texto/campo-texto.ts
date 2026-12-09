@@ -18,6 +18,7 @@ import { Icono, NombreIcono } from '../icono/icono';
         [type]="tipoActual()"
         [placeholder]="placeholder()"
         [attr.autocomplete]="autocompletar()"
+        [attr.inputmode]="modoEntrada()"
         [attr.aria-invalid]="error() ? 'true' : 'false'"
         [attr.aria-describedby]="identificador() + '-error'"
       />
@@ -46,6 +47,8 @@ import { Icono, NombreIcono } from '../icono/icono';
     .caja:focus-within { border-color: var(--color-marino-700); box-shadow: var(--foco); }
     .caja.invalido { border-color: var(--color-error); }
     input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; }
+    /* El resaltado de foco lo dibuja la caja (:focus-within); el input interno no repite el contorno global. */
+    input:focus-visible { outline: 0; box-shadow: none; }
     input::placeholder { color: var(--color-texto-tenue); }
     .alternar { border: 0; background: transparent; color: inherit; cursor: pointer; padding: var(--espacio-1); border-radius: var(--radio-sm); }
     .error { min-height: 1.25rem; margin-top: var(--espacio-1); color: var(--color-error); font-size: 0.85rem; }
@@ -59,6 +62,7 @@ export class CampoTexto {
   readonly icono = input<NombreIcono | null>(null);
   readonly placeholder = input('');
   readonly autocompletar = input<string | null>(null);
+  readonly modoEntrada = input<'numeric' | null>(null);
   readonly error = input<string | null>(null);
 
   protected readonly visible = signal(false);
