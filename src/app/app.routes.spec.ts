@@ -4,8 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { IdRol, Rol } from './nucleo/roles';
-import { SesionServicio } from './nucleo/sesion.servicio';
+import { IdRol, Rol } from './core/roles';
+import { SessionService } from './core/session.service';
 
 async function navegar(url: string, rol: IdRol | null) {
   sessionStorage.clear();
@@ -13,7 +13,7 @@ async function navegar(url: string, rol: IdRol | null) {
     providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
   });
   if (rol !== null) {
-    TestBed.inject(SesionServicio).iniciar({ token: 't', usuario: { id: '1', nombre: 'Ana Gómez', rol } });
+    TestBed.inject(SessionService).iniciar({ token: 't', usuario: { id: '1', nombre: 'Ana Gómez', rol } });
   }
   const arnes = await RouterTestingHarness.create();
   await arnes.navigateByUrl(url);

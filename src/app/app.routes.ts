@@ -1,24 +1,24 @@
 import { Routes } from '@angular/router';
-import { rolGuard } from './nucleo/guardas';
-import { Rol } from './nucleo/roles';
+import { rolGuard } from './core/guards';
+import { Rol } from './core/roles';
 
 export const routes: Routes = [
   {
     path: 'administracion',
     canActivate: [rolGuard(Rol.Administrador)],
     loadChildren: () =>
-      import('./caracteristicas/administracion/administracion.routes').then((m) => m.rutasAdministracion),
+      import('./features/administration/administration.routes').then((m) => m.administrationRoutes),
   },
   {
     path: 'presentacion',
     canActivate: [rolGuard(Rol.Candidato)],
     loadChildren: () =>
-      import('./caracteristicas/presentacion/presentacion.routes').then((m) => m.rutasPresentacion),
+      import('./features/presentation/presentation.routes').then((m) => m.presentationRoutes),
   },
   {
     path: '',
     loadChildren: () =>
-      import('./caracteristicas/autenticacion/autenticacion.routes').then((m) => m.rutasAutenticacion),
+      import('./features/authentication/authentication.routes').then((m) => m.authenticationRoutes),
   },
   { path: '**', redirectTo: 'inicio-sesion' },
 ];

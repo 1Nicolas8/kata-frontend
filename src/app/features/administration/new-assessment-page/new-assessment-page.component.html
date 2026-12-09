@@ -1,0 +1,74 @@
+<h1>Crear assessment</h1>
+
+@if (creado(); as assessment) {
+  <section class="confirmacion" aria-labelledby="titulo-confirmacion">
+    <h2 id="titulo-confirmacion" tabindex="-1">Assessment creado</h2>
+    <p>
+      «{{ assessment.nombre }}» quedó completo con {{ assessment.cantidadPreguntas }}
+      {{ assessment.cantidadPreguntas === 1 ? 'pregunta' : 'preguntas' }} y está listo para asignarlo.
+    </p>
+    <div class="acciones">
+      <a class="primario" [routerLink]="['/administracion/assessments', assessment.id]" fragment="asignacion">Asignar a candidatos</a>
+      <a class="secundario" routerLink="/administracion/assessments">Volver al listado</a>
+    </div>
+  </section>
+} @else {
+  <app-step-indicator [pasos]="nombresPasos" [actual]="paso()" (ir)="irAPaso($event)" />
+
+  @if (avisoRecuperado()) {
+    <div class="recuperado" role="status">
+      <p>Recuperamos tu borrador.</p>
+      <app-button variante="secundario" (click)="descartarBorrador()">Descartar borrador</app-button>
+    </div>
+  }
+
+  @if (paso() !== 3) {
+    <app-alert-message [mensaje]="errorServidor()" />
+    @if (faltantesServidor().length > 0) {
+      <ul class="faltantes-servidor">
+        @for (motivo of faltantesServidor(); track $index) {
+          <li>{{ motivo }}</li>
+        }
+      </ul>
+    }
+  }
+
+  <div class="paso">
+    @switch (paso()) {
+      @case (1) {
+        <app-basic-data-step [datos]="borrador()" [mostrarErrores]="mostrarErroresPaso1()" (cambio)="cambiarDatos($event)" />
+      }
+      @case (2) {
+        <app-preguntas-step
+          [preguntas]="borrador().preguntas"
+          [seleccionada]="preguntaActiva()"
+          [intentoAvanzar]="intentoAvanzarPaso2()"
+          (cambio)="cambiarPreguntas($event)"
+          (seleccionar)="preguntaActiva.set($event)"
+        />
+      }
+      @case (3) {
+        <app-review-step
+          [borrador]="borrador()"
+          [guardando]="guardando()"
+          [errorServidor]="errorServidor()"
+          [faltantesServidor]="faltantesServidor()"
+          (guardar)="guardar()"
+          (ir)="irAProblema($event)"
+        />
+      }
+    }
+  </div>
+
+  <div class="navegacion">
+    <a class="cancelar" routerLink="/administracion/assessments">Cancelar</a>
+    <div class="botones">
+      @if (paso() > 1) {
+        <app-button variante="secundario" (click)="anterior()">Anterior</app-button>
+      }
+      @if (paso() < 3) {
+        <app-button (click)="siguiente()">Siguiente</app-button>
+      }
+    </div>
+  </div>
+}

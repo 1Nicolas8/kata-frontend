@@ -17,9 +17,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Pruebas con cobertura
-        run: npm run test:cobertura
-      - name: Compilación de producción
+      - name: Tests with coverage
+        run: npm run test:coverage
+      - name: Production build
         run: npm run build
       - uses: SonarSource/sonarqube-scan-action@v8
         env:

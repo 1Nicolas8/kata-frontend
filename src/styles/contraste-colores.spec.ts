@@ -1,4 +1,4 @@
-import { razonDeContraste } from '../app/compartido/utilidades/contraste';
+import { razonDeContraste } from '../app/shared/utils/contrast';
 
 const AA_TEXTO = 4.5;
 

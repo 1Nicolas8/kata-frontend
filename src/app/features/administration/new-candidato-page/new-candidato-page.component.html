@@ -1,0 +1,35 @@
+<h1>Registrar candidato</h1>
+
+<form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+  <app-alert-message [mensaje]="aviso()" />
+
+  <app-text-field
+    etiqueta="Nombre"
+    identificador="nombre"
+    autocompletar="off"
+    [control]="formulario.controls.nombre"
+    [error]="errores()['nombre'] ?? null"
+  />
+  <app-text-field
+    etiqueta="Correo electrónico"
+    identificador="correo"
+    tipo="email"
+    placeholder="nombre@ejemplo.com"
+    autocompletar="off"
+    [control]="formulario.controls.correo"
+    [error]="errores()['correo'] ?? null"
+  />
+  <app-text-field
+    etiqueta="Contraseña inicial"
+    identificador="clave"
+    tipo="password"
+    autocompletar="new-password"
+    [control]="formulario.controls.clave"
+    [error]="errores()['clave'] ?? null"
+  />
+
+  <div class="acciones">
+    <app-button tipo="submit" [cargando]="enviando()">Registrar candidato</app-button>
+    <a class="cancelar" routerLink="/administracion/candidatos">Cancelar</a>
+  </div>
+</form>
