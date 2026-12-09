@@ -1,7 +1,7 @@
 function canales(hex: string): [number, number, number] {
   let digitos = hex.replace('#', '');
   if (digitos.length === 3) digitos = [...digitos].map((d) => d + d).join('');
-  return [0, 2, 4].map((i) => parseInt(digitos.slice(i, i + 2), 16) / 255) as [number, number, number];
+  return [0, 2, 4].map((i) => Number.parseInt(digitos.slice(i, i + 2), 16) / 255) as [number, number, number];
 }
 
 function luminancia(hex: string): number {
