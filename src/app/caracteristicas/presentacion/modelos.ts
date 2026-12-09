@@ -24,6 +24,8 @@ export interface CasoVisible {
 export interface Lenguaje {
   id: number;
   nombre: string;
+  /** Plantilla inicial definida por el administrador; null si no definió una. */
+  plantillaCodigo: string | null;
 }
 
 export interface PreguntaPresentada {

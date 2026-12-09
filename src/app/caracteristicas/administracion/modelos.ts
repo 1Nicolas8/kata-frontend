@@ -29,16 +29,40 @@ export interface ResumenAssessment {
   activo: boolean;
 }
 
+export interface SolicitudCaso {
+  entrada?: string;
+  salidaEsperada: string;
+  esOculto: boolean;
+}
+
+export interface SolicitudLenguaje {
+  id: number;
+  plantillaCodigo?: string;
+}
+
+export interface SolicitudPregunta {
+  titulo: string;
+  descripcion: string;
+  puntaje: number;
+  lenguajes: SolicitudLenguaje[];
+  casos: SolicitudCaso[];
+}
+
 export interface SolicitudAssessment {
   nombre: string;
   descripcion: string;
   tiempoLimiteMin: number;
-  cantidadPreguntas: number;
+  preguntas: SolicitudPregunta[];
 }
 
-export interface AssessmentCreado extends SolicitudAssessment {
+export interface AssessmentCreado {
   id: string;
+  nombre: string;
+  descripcion: string;
+  tiempoLimiteMin: number;
+  cantidadPreguntas: number;
   activo: boolean;
+  preguntas: { id: string; orden: number }[];
 }
 
 export interface CasoPrueba {
@@ -49,33 +73,31 @@ export interface CasoPrueba {
   esOculto: boolean;
 }
 
+export interface LenguajePregunta {
+  id: number;
+  plantillaCodigo: string | null;
+}
+
 export interface Pregunta {
   id: string;
   orden: number;
   titulo: string;
   descripcion: string;
   puntaje: number;
-  lenguajes: number[];
+  lenguajes: LenguajePregunta[];
   casos: CasoPrueba[];
 }
 
-export interface DetalleAssessment extends AssessmentCreado {
+export interface DetalleAssessment {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  tiempoLimiteMin: number;
+  cantidadPreguntas: number;
+  activo: boolean;
   preguntas: Pregunta[];
   asignados: string[];
   faltantes: string[];
-}
-
-export interface SolicitudPregunta {
-  titulo: string;
-  descripcion: string;
-  puntaje: number;
-  lenguajes: number[];
-}
-
-export interface SolicitudCasoPrueba {
-  entrada: string;
-  salidaEsperada: string;
-  esOculto: boolean;
 }
 
 /** Catálogo de lenguajes del backend (calificacion/dominio/catalogos.ts). */
@@ -84,3 +106,7 @@ export const LENGUAJES: readonly { id: number; nombre: string }[] = [
   { id: 2, nombre: 'JavaScript' },
   { id: 3, nombre: 'Python' },
 ];
+
+export function nombreLenguaje(id: number): string {
+  return LENGUAJES.find((l) => l.id === id)?.nombre ?? `Lenguaje ${id}`;
+}

@@ -46,6 +46,10 @@ const MENSAJE_POR_CODIGO: Record<string, string> = {
   PREGUNTA_SIN_CASOS: 'La pregunta no tiene casos de prueba disponibles.',
   ASSESSMENT_NO_FINALIZADO: 'Los resultados solo están disponibles cuando el assessment ha finalizado.',
   CONFIRMACION_REQUERIDA: 'Tienes preguntas sin responder. Confirma para finalizar; obtendrán puntaje cero.',
+  PREGUNTA_INCOMPLETA: 'Alguna pregunta está incompleta.',
+  CANTIDAD_PREGUNTAS_INCONSISTENTE: 'La cantidad de preguntas no coincide con las preguntas enviadas.',
+  PLANTILLA_DEMASIADO_LARGA: 'Una plantilla de código supera el máximo de 20000 caracteres.',
+  PLANTILLA_INVALIDA: 'Una plantilla de código no es válida.',
   ERROR_INTERNO: MENSAJE_GENERICO,
   ACCESO_DENEGADO: 'No tienes permiso para realizar esta acción.',
 };

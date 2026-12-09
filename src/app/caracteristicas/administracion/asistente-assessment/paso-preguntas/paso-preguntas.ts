@@ -1,0 +1,202 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { DialogoConfirmacion } from '../../../../compartido/dialogo-confirmacion/dialogo-confirmacion';
+import {
+  BorradorPregunta,
+  MAXIMO_PREGUNTAS,
+  agregarPregunta,
+  duplicarPregunta,
+  eliminarPregunta,
+  faltantesDePregunta,
+  moverPregunta,
+} from '../borrador';
+import { EditorPregunta } from '../editor-pregunta/editor-pregunta';
+
+/** Paso 2 del asistente: lista de preguntas a la izquierda y editor de la seleccionada a la derecha. */
+@Component({
+  selector: 'app-paso-preguntas',
+  imports: [DialogoConfirmacion, EditorPregunta],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h2 tabindex="-1">Preguntas</h2>
+    <div class="cuerpo">
+      <aside aria-label="Lista de preguntas">
+        @if (preguntas().length === 0) {
+          <p class="vacio">Aún no hay preguntas. Agrega la primera para empezar.</p>
+        }
+        <ol class="lista">
+          @for (pregunta of preguntas(); track pregunta.clave; let i = $index; let primera = $first; let ultima = $last) {
+            <li [class.activa]="pregunta.clave === actual()?.clave">
+              <button
+                type="button"
+                class="seleccionar"
+                [attr.aria-current]="pregunta.clave === actual()?.clave ? 'true' : null"
+                (click)="seleccionar.emit(pregunta.clave)"
+              >
+                <span class="nombre">Pregunta {{ i + 1 }} · {{ pregunta.titulo.trim() === '' ? 'Sin título' : pregunta.titulo }}</span>
+                @if (faltantes(pregunta); as faltan) {
+                  <span class="estado incompleta">Faltan: {{ faltan }}</span>
+                } @else {
+                  <span class="estado completa">Completa</span>
+                }
+              </button>
+              <div class="acciones">
+                <button type="button" class="subir" [attr.aria-label]="'Subir pregunta ' + (i + 1)" [disabled]="primera" (click)="mover(pregunta, -1)">Subir</button>
+                <button type="button" class="bajar" [attr.aria-label]="'Bajar pregunta ' + (i + 1)" [disabled]="ultima" (click)="mover(pregunta, 1)">Bajar</button>
+                <button type="button" class="duplicar" [attr.aria-label]="'Duplicar pregunta ' + (i + 1)" [disabled]="llena()" (click)="duplicar(pregunta)">Duplicar</button>
+                <button type="button" class="eliminar" [attr.aria-label]="'Eliminar pregunta ' + (i + 1)" (click)="porEliminar.set(pregunta)">Eliminar</button>
+              </div>
+            </li>
+          }
+        </ol>
+        <button type="button" id="agregar-pregunta" class="agregar" [disabled]="llena()" (click)="agregar()">Agregar pregunta</button>
+        @if (llena()) {
+          <p class="vacio">Máximo {{ maximo }} preguntas por assessment.</p>
+        }
+      </aside>
+
+      <section class="editor" aria-label="Editor de la pregunta seleccionada">
+        @if (actual(); as pregunta) {
+          <app-editor-pregunta [pregunta]="pregunta" [numero]="numeroActual()" (cambio)="reemplazar($event)" />
+        }
+      </section>
+    </div>
+
+    @if (porEliminar(); as pregunta) {
+      <app-dialogo-confirmacion
+        [titulo]="'Eliminar pregunta ' + (indiceDe(pregunta) + 1)"
+        [mensaje]="mensajeEliminar(pregunta)"
+        textoConfirmar="Eliminar pregunta"
+        (confirmar)="confirmarEliminar(pregunta)"
+        (cancelar)="porEliminar.set(null)"
+      />
+    }
+  `,
+  styles: `
+    :host { display: grid; gap: var(--espacio-4); }
+    h2 { font-size: 1.25rem; }
+    h2:focus { outline: 0; }
+    .cuerpo { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: var(--espacio-5); align-items: start; }
+    aside { display: grid; gap: var(--espacio-3); }
+    .vacio { margin: 0; color: var(--color-texto-suave); }
+    .lista { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
+    li { display: grid; gap: var(--espacio-1); padding: var(--espacio-2); border: 1.5px solid var(--color-borde); border-radius: var(--radio-md); background: var(--color-superficie); }
+    li.activa { border-color: var(--color-marino-800); box-shadow: var(--sombra-tarjeta); }
+    .seleccionar { display: grid; gap: var(--espacio-1); min-height: 44px; padding: var(--espacio-2); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radio-sm); }
+    .nombre { font-weight: 600; overflow-wrap: anywhere; }
+    .estado { font-size: 0.85rem; }
+    .estado.completa { color: var(--color-exito); }
+    .estado.incompleta { color: var(--color-error); }
+    .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-1); }
+    .acciones button {
+      min-height: 36px; padding: 0 var(--espacio-3); border: 1.5px solid var(--color-borde); border-radius: var(--radio-sm);
+      background: var(--color-superficie); color: var(--color-marino-800); font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .acciones button:hover:not(:disabled) { background: var(--color-marino-50); }
+    .acciones button:disabled, .agregar:disabled { opacity: 0.5; cursor: not-allowed; }
+    .acciones .eliminar { color: var(--color-error); }
+    .agregar {
+      min-height: 44px; padding: 0 var(--espacio-5); border: 1.5px solid var(--color-marino-800); border-radius: var(--radio-md);
+      background: var(--color-marino-800); color: #fff; font-weight: 600; cursor: pointer;
+    }
+    .editor { padding: var(--espacio-5); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); min-width: 0; }
+    .editor:empty { display: none; }
+    @media (max-width: 900px) { .cuerpo { grid-template-columns: 1fr; } }
+  `,
+})
+export class PasoPreguntas {
+  readonly preguntas = input.required<BorradorPregunta[]>();
+  /** Clave de la pregunta seleccionada; si no existe se muestra la primera. */
+  readonly seleccionada = input<string | null>(null);
+  readonly cambio = output<BorradorPregunta[]>();
+  readonly seleccionar = output<string>();
+
+  protected readonly maximo = MAXIMO_PREGUNTAS;
+  protected readonly porEliminar = signal<BorradorPregunta | null>(null);
+  protected readonly llena = computed(() => this.preguntas().length >= MAXIMO_PREGUNTAS);
+  protected readonly actual = computed(() => {
+    const lista = this.preguntas();
+    return lista.find((p) => p.clave === this.seleccionada()) ?? lista[0] ?? null;
+  });
+  protected readonly numeroActual = computed(() => this.indiceDe(this.actual()!) + 1);
+
+  private readonly editor = viewChild(EditorPregunta);
+  private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+
+  /** Lleva el foco a `agregar-pregunta` o a un campo del editor de la pregunta seleccionada. */
+  enfocar(campo: string): void {
+    if (campo === 'agregar-pregunta') {
+      afterNextRender(() => this.raiz.querySelector<HTMLElement>('#agregar-pregunta')?.focus(), { injector: this.injector });
+    } else {
+      this.editor()?.enfocar(campo);
+    }
+  }
+
+  protected indiceDe(pregunta: BorradorPregunta): number {
+    return this.preguntas().findIndex((p) => p.clave === pregunta.clave);
+  }
+
+  protected faltantes(pregunta: BorradorPregunta): string {
+    return faltantesDePregunta(pregunta)
+      .map((f) => f.etiqueta)
+      .join(', ');
+  }
+
+  protected agregar(): void {
+    const lista = agregarPregunta(this.preguntas());
+    this.cambio.emit(lista);
+    this.seleccionar.emit(lista[lista.length - 1].clave);
+    this.enfocar('pregunta-titulo');
+  }
+
+  protected duplicar(pregunta: BorradorPregunta): void {
+    const lista = duplicarPregunta(this.preguntas(), pregunta.clave);
+    this.cambio.emit(lista);
+    this.seleccionar.emit(lista[this.indiceDe(pregunta) + 1].clave);
+  }
+
+  protected mover(pregunta: BorradorPregunta, desplazamiento: -1 | 1): void {
+    this.cambio.emit(moverPregunta(this.preguntas(), pregunta.clave, desplazamiento));
+  }
+
+  protected reemplazar(editada: BorradorPregunta): void {
+    this.cambio.emit(this.preguntas().map((p) => (p.clave === editada.clave ? editada : p)));
+  }
+
+  protected mensajeEliminar(pregunta: BorradorPregunta): string {
+    const titulo = pregunta.titulo.trim() === '' ? 'sin título' : `«${pregunta.titulo.trim()}»`;
+    return `¿Eliminar la pregunta ${this.indiceDe(pregunta) + 1} (${titulo})? Esta acción no se puede deshacer.`;
+  }
+
+  protected confirmarEliminar(pregunta: BorradorPregunta): void {
+    const indice = this.indiceDe(pregunta);
+    const restantes = eliminarPregunta(this.preguntas(), pregunta.clave);
+    const estabaSeleccionada = pregunta.clave === this.actual()?.clave;
+    this.porEliminar.set(null);
+    this.cambio.emit(restantes);
+    if (estabaSeleccionada && restantes.length > 0) {
+      this.seleccionar.emit(restantes[Math.min(indice, restantes.length - 1)].clave);
+    }
+    afterNextRender(
+      () => {
+        const destino =
+          this.raiz.querySelector<HTMLElement>('button.seleccionar[aria-current="true"]') ??
+          this.raiz.querySelector<HTMLElement>('#agregar-pregunta');
+        destino?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+}

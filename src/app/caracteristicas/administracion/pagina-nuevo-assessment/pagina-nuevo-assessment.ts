@@ -1,77 +1,179 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { AreaTexto } from '../../../compartido/area-texto/area-texto';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Aviso } from '../../../compartido/aviso/aviso';
 import { Boton } from '../../../compartido/boton/boton';
-import { CampoTexto } from '../../../compartido/campo-texto/campo-texto';
-import { esEnteroEnRango } from '../../../compartido/utilidades/validaciones';
 import { traducirError } from '../../../nucleo/traductor-errores';
 import { AssessmentsServicio } from '../assessments.servicio';
+import {
+  BORRADOR_VACIO,
+  BorradorAssessment,
+  BorradorPregunta,
+  DatosBasicos,
+  Problema,
+  aSolicitud,
+  validarDatosBasicos,
+} from '../asistente-assessment/borrador';
+import { BorradorAlmacen } from '../asistente-assessment/borrador-almacen';
+import { IndicadorPasos } from '../asistente-assessment/indicador-pasos/indicador-pasos';
+import { PasoDatosBasicos } from '../asistente-assessment/paso-datos-basicos/paso-datos-basicos';
+import { PasoPreguntas } from '../asistente-assessment/paso-preguntas/paso-preguntas';
+import { PasoRevision } from '../asistente-assessment/paso-revision/paso-revision';
+import { AssessmentCreado } from '../modelos';
 
-const LONGITUD_MAXIMA_NOMBRE = 150;
-const MAXIMO_TIEMPO_MIN = 600;
-const MAXIMO_PREGUNTAS = 50;
+const NOMBRES_PASOS = ['Datos básicos', 'Preguntas', 'Revisión y guardado'];
+const ORDEN_CAMPOS_BASICOS = ['nombre', 'descripcion', 'tiempoLimiteMin'];
 
+type Paso = 1 | 2 | 3;
+
+/** Asistente de 3 pasos para crear un assessment completo; nada se envía al servidor hasta guardar en el último. */
 @Component({
   selector: 'app-pagina-nuevo-assessment',
-  imports: [ReactiveFormsModule, RouterLink, Aviso, AreaTexto, Boton, CampoTexto],
+  imports: [RouterLink, Aviso, Boton, IndicadorPasos, PasoDatosBasicos, PasoPreguntas, PasoRevision],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pagina-nuevo-assessment.html',
   styleUrl: './pagina-nuevo-assessment.css',
 })
 export class PaginaNuevoAssessment {
   private readonly assessments = inject(AssessmentsServicio);
-  private readonly router = inject(Router);
+  private readonly almacen = inject(BorradorAlmacen);
+  private readonly injector = inject(Injector);
+  private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly pasoPreguntas = viewChild(PasoPreguntas);
 
-  protected readonly formulario = new FormGroup({
-    nombre: new FormControl('', { nonNullable: true }),
-    descripcion: new FormControl('', { nonNullable: true }),
-    tiempoLimiteMin: new FormControl('', { nonNullable: true }),
-    cantidadPreguntas: new FormControl('', { nonNullable: true }),
-  });
-  protected readonly errores = signal<Record<string, string>>({});
-  protected readonly aviso = signal<string | null>(null);
-  protected readonly enviando = signal(false);
+  protected readonly nombresPasos = NOMBRES_PASOS;
+  private readonly recuperado = this.almacen.cargar();
+  protected readonly borrador = signal<BorradorAssessment>(this.recuperado ?? { ...BORRADOR_VACIO });
+  protected readonly avisoRecuperado = signal(this.recuperado !== null);
+  protected readonly paso = signal<Paso>(1);
+  protected readonly preguntaActiva = signal<string | null>(this.recuperado?.preguntas[0]?.clave ?? null);
+  protected readonly mostrarErroresPaso1 = signal(false);
+  protected readonly guardando = signal(false);
+  protected readonly errorServidor = signal<string | null>(null);
+  protected readonly faltantesServidor = signal<string[]>([]);
+  protected readonly creado = signal<AssessmentCreado | null>(null);
 
-  protected enviar(): void {
-    if (this.enviando()) return;
-    const valores = this.formulario.getRawValue();
-    const nombre = valores.nombre.trim();
-    const descripcion = valores.descripcion.trim();
-    const errores = this.validar(nombre, descripcion, valores.tiempoLimiteMin, valores.cantidadPreguntas);
-    this.errores.set(errores);
-    this.aviso.set(null);
-    if (Object.keys(errores).length > 0) return;
-
-    this.enviando.set(true);
-    this.assessments
-      .crear({
-        nombre,
-        descripcion,
-        tiempoLimiteMin: Number(valores.tiempoLimiteMin.trim()),
-        cantidadPreguntas: Number(valores.cantidadPreguntas.trim()),
-      })
-      .subscribe({
-        next: (creado) => void this.router.navigateByUrl(`/administracion/assessments/${creado.id}`),
-        error: (error: unknown) => {
-          const traducido = traducirError(error);
-          this.errores.set(traducido.campos);
-          if (Object.keys(traducido.campos).length === 0) this.aviso.set(traducido.mensaje);
-          this.enviando.set(false);
-        },
-      });
+  constructor() {
+    effect(() => {
+      const actual = this.borrador();
+      if (this.creado() === null) this.almacen.guardar(actual);
+    });
   }
 
-  private validar(nombre: string, descripcion: string, tiempo: string, cantidad: string): Record<string, string> {
-    const errores: Record<string, string> = {};
-    if (nombre === '') errores['nombre'] = 'Ingresa el nombre.';
-    else if (nombre.length > LONGITUD_MAXIMA_NOMBRE) errores['nombre'] = 'El nombre no puede superar los 150 caracteres.';
-    if (descripcion === '') errores['descripcion'] = 'Ingresa la descripción.';
-    if (tiempo.trim() === '') errores['tiempoLimiteMin'] = 'Ingresa el tiempo límite en minutos.';
-    else if (!esEnteroEnRango(tiempo, 1, MAXIMO_TIEMPO_MIN)) errores['tiempoLimiteMin'] = 'Ingresa un número entero entre 1 y 600.';
-    if (cantidad.trim() === '') errores['cantidadPreguntas'] = 'Ingresa la cantidad de preguntas.';
-    else if (!esEnteroEnRango(cantidad, 1, MAXIMO_PREGUNTAS)) errores['cantidadPreguntas'] = 'Ingresa un número entero entre 1 y 50.';
-    return errores;
+  protected cambiarDatos(datos: DatosBasicos): void {
+    this.borrador.update((b) => ({ ...b, ...datos }));
+  }
+
+  protected cambiarPreguntas(preguntas: BorradorPregunta[]): void {
+    this.borrador.update((b) => ({ ...b, preguntas }));
+  }
+
+  protected descartarBorrador(): void {
+    this.borrador.set({ ...BORRADOR_VACIO });
+    this.preguntaActiva.set(null);
+    this.mostrarErroresPaso1.set(false);
+    this.avisoRecuperado.set(false);
+  }
+
+  protected siguiente(): void {
+    if (this.paso() === 1) {
+      const errores = validarDatosBasicos(this.borrador());
+      const primero = ORDEN_CAMPOS_BASICOS.find((campo) => errores[campo] !== undefined);
+      if (primero !== undefined) {
+        this.mostrarErroresPaso1.set(true);
+        this.enfocar(primero);
+        return;
+      }
+      this.irAPaso(2);
+    } else if (this.paso() === 2) {
+      this.irAPaso(3);
+    }
+  }
+
+  protected anterior(): void {
+    if (this.paso() > 1) this.irAPaso((this.paso() - 1) as Paso);
+  }
+
+  protected irAPaso(paso: number): void {
+    this.paso.set(paso as Paso);
+    if (paso === 2) this.asegurarSeleccion();
+    this.enfocar(null);
+  }
+
+  /** Lleva a un problema del resumen: abre su paso, selecciona su pregunta y enfoca el campo. */
+  protected irAProblema(problema: Problema): void {
+    this.paso.set(problema.paso);
+    if (problema.clavePregunta !== null) this.preguntaActiva.set(problema.clavePregunta);
+    else this.asegurarSeleccion();
+    this.enfocar(problema.campo);
+  }
+
+  protected guardar(): void {
+    if (this.guardando()) return;
+    this.guardando.set(true);
+    this.errorServidor.set(null);
+    this.faltantesServidor.set([]);
+    this.assessments.crear(aSolicitud(this.borrador())).subscribe({
+      next: (creado) => {
+        this.almacen.borrar();
+        this.creado.set(creado);
+        this.guardando.set(false);
+        this.enfocar(null);
+      },
+      error: (e: unknown) => {
+        const traducido = traducirError(e);
+        this.guardando.set(false);
+        this.errorServidor.set(traducido.mensaje);
+        this.faltantesServidor.set(traducido.faltantes);
+        const indice = this.preguntaIndicada(traducido.faltantes);
+        if (indice !== null) {
+          this.preguntaActiva.set(this.borrador().preguntas[indice].clave);
+          this.paso.set(2);
+          this.enfocar(null);
+        }
+      },
+    });
+  }
+
+  /** El servidor indica la pregunta dentro del texto de lo que falta («La pregunta 2 no tiene...»). */
+  private preguntaIndicada(faltantes: string[]): number | null {
+    for (const texto of faltantes) {
+      const numero = /pregunta\s+(\d+)/i.exec(texto);
+      if (numero !== null) {
+        const indice = Number(numero[1]) - 1;
+        if (indice >= 0 && indice < this.borrador().preguntas.length) return indice;
+      }
+    }
+    return null;
+  }
+
+  private asegurarSeleccion(): void {
+    const preguntas = this.borrador().preguntas;
+    if (!preguntas.some((p) => p.clave === this.preguntaActiva())) this.preguntaActiva.set(preguntas[0]?.clave ?? null);
+  }
+
+  /** Gestión del foco: sin campo, al encabezado del paso; con campo, a ese campo (del paso 1 o del editor de preguntas). */
+  private enfocar(campo: string | null): void {
+    afterNextRender(
+      () => {
+        if (campo === null) {
+          this.raiz.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus();
+        } else if (this.paso() === 2) {
+          this.pasoPreguntas()?.enfocar(campo);
+        } else {
+          this.raiz.querySelector<HTMLElement>(`#${campo}`)?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 }

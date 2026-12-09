@@ -177,7 +177,7 @@ export class PaginaResolucion {
   protected readonly lenguajeEditor = computed(() => LENGUAJE_EDITOR_POR_ID[this.lenguajeActual() ?? 0]);
   protected readonly codigoActual = computed(() => {
     const clave = this.clave();
-    return clave === null ? '' : (this.codigos()[clave] ?? plantillaInicial(this.lenguajeActual() ?? 0));
+    return clave === null ? '' : (this.codigos()[clave] ?? this.plantillaDe());
   });
   protected readonly bloqueado = computed(() => this.tiempoAgotado() || this.accion() !== 'ninguna');
   protected readonly puedeActuar = computed(() => this.lenguajeActual() !== null && !this.bloqueado());
@@ -272,6 +272,13 @@ export class PaginaResolucion {
     return cantidad === 1
       ? 'Tienes 1 pregunta sin responder. Si finalizas ahora, obtendrá puntaje cero.'
       : `Tienes ${cantidad} preguntas sin responder. Si finalizas ahora, obtendrán puntaje cero.`;
+  }
+
+  /** La plantilla del administrador manda; si no la definió, se usa la genérica del lenguaje. */
+  private plantillaDe(): string {
+    const lenguaje = this.lenguajeActual() ?? 0;
+    const definida = this.pregunta()?.lenguajes.find((l) => l.id === lenguaje)?.plantillaCodigo;
+    return definida ?? plantillaInicial(lenguaje);
   }
 
   private clave(): string | null {

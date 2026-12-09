@@ -1,40 +1,73 @@
 <h1>Crear assessment</h1>
 
-<form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
-  <app-aviso [mensaje]="aviso()" />
+@if (creado(); as assessment) {
+  <section class="confirmacion" aria-labelledby="titulo-confirmacion">
+    <h2 id="titulo-confirmacion" tabindex="-1">Assessment creado</h2>
+    <p>
+      «{{ assessment.nombre }}» quedó completo con {{ assessment.cantidadPreguntas }}
+      {{ assessment.cantidadPreguntas === 1 ? 'pregunta' : 'preguntas' }} y está listo para asignarlo.
+    </p>
+    <div class="acciones">
+      <a class="primario" [routerLink]="['/administracion/assessments', assessment.id]" fragment="asignacion">Asignar a candidatos</a>
+      <a class="secundario" routerLink="/administracion/assessments">Volver al listado</a>
+    </div>
+  </section>
+} @else {
+  <app-indicador-pasos [pasos]="nombresPasos" [actual]="paso()" (ir)="irAPaso($event)" />
 
-  <app-campo-texto
-    etiqueta="Nombre"
-    identificador="nombre"
-    autocompletar="off"
-    [control]="formulario.controls.nombre"
-    [error]="errores()['nombre'] ?? null"
-  />
-  <app-area-texto
-    etiqueta="Descripción"
-    identificador="descripcion"
-    [control]="formulario.controls.descripcion"
-    [error]="errores()['descripcion'] ?? null"
-  />
-  <app-campo-texto
-    etiqueta="Tiempo límite (minutos)"
-    identificador="tiempoLimiteMin"
-    autocompletar="off"
-    modoEntrada="numeric"
-    [control]="formulario.controls.tiempoLimiteMin"
-    [error]="errores()['tiempoLimiteMin'] ?? null"
-  />
-  <app-campo-texto
-    etiqueta="Cantidad de preguntas"
-    identificador="cantidadPreguntas"
-    autocompletar="off"
-    modoEntrada="numeric"
-    [control]="formulario.controls.cantidadPreguntas"
-    [error]="errores()['cantidadPreguntas'] ?? null"
-  />
+  @if (avisoRecuperado()) {
+    <div class="recuperado" role="status">
+      <p>Recuperamos tu borrador.</p>
+      <app-boton variante="secundario" (click)="descartarBorrador()">Descartar borrador</app-boton>
+    </div>
+  }
 
-  <div class="acciones">
-    <app-boton tipo="submit" [cargando]="enviando()">Crear assessment</app-boton>
-    <a class="cancelar" routerLink="/administracion/assessments">Cancelar</a>
+  @if (paso() !== 3) {
+    <app-aviso [mensaje]="errorServidor()" />
+    @if (faltantesServidor().length > 0) {
+      <ul class="faltantes-servidor">
+        @for (motivo of faltantesServidor(); track $index) {
+          <li>{{ motivo }}</li>
+        }
+      </ul>
+    }
+  }
+
+  <div class="paso">
+    @switch (paso()) {
+      @case (1) {
+        <app-paso-datos-basicos [datos]="borrador()" [mostrarErrores]="mostrarErroresPaso1()" (cambio)="cambiarDatos($event)" />
+      }
+      @case (2) {
+        <app-paso-preguntas
+          [preguntas]="borrador().preguntas"
+          [seleccionada]="preguntaActiva()"
+          (cambio)="cambiarPreguntas($event)"
+          (seleccionar)="preguntaActiva.set($event)"
+        />
+      }
+      @case (3) {
+        <app-paso-revision
+          [borrador]="borrador()"
+          [guardando]="guardando()"
+          [errorServidor]="errorServidor()"
+          [faltantesServidor]="faltantesServidor()"
+          (guardar)="guardar()"
+          (ir)="irAProblema($event)"
+        />
+      }
+    }
   </div>
-</form>
+
+  <div class="navegacion">
+    <a class="cancelar" routerLink="/administracion/assessments">Cancelar</a>
+    <div class="botones">
+      @if (paso() > 1) {
+        <app-boton variante="secundario" (click)="anterior()">Anterior</app-boton>
+      }
+      @if (paso() < 3) {
+        <app-boton (click)="siguiente()">Siguiente</app-boton>
+      }
+    </div>
+  </div>
+}
