@@ -36,6 +36,24 @@ describe('MenuUsuario', () => {
     expect(emitido).toHaveBeenCalledOnce();
   });
 
+  it('por defecto el menú se despliega hacia arriba (barra lateral)', () => {
+    const { f, el, disparador } = crear();
+    disparador().click();
+    f.detectChanges();
+    expect(el.querySelector('[role="menu"]')!.classList.contains('hacia-arriba')).toBe(true);
+  });
+
+  it('en un encabezado el menú se despliega hacia abajo para no salirse de la pantalla', () => {
+    const { f, el, disparador } = crear();
+    f.componentRef.setInput('direccion', 'abajo');
+    f.detectChanges();
+    disparador().click();
+    f.detectChanges();
+    const menu = el.querySelector('[role="menu"]')!;
+    expect(menu.classList.contains('hacia-abajo')).toBe(true);
+    expect(menu.classList.contains('hacia-arriba')).toBe(false);
+  });
+
   it('Escape cierra el menú', () => {
     const { f, el, disparador } = crear();
     disparador().click();
