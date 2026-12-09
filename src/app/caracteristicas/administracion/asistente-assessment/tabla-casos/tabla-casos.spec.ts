@@ -89,12 +89,24 @@ describe('TablaCasos', () => {
     expect(el.querySelector('#caso-salida-b')!.getAttribute('aria-label')).toBe('Salida esperada del caso 2');
     expect(el.querySelector('label[for="caso-oculto-b"]')!.textContent).toContain('Oculto');
     expect(el.querySelector('#caso-salida-b')!.getAttribute('aria-required')).toBe('true');
-    expect(el.querySelector('button.quitar-caso')!.getAttribute('aria-label')).toBe('Quitar caso 1');
+    expect(el.querySelector('button[aria-label^="Quitar caso"]')!.getAttribute('aria-label')).toBe('Quitar caso 1');
+  });
+
+  it('quitar es un botón de icono peligroso sin texto visible y «Agregar caso» lleva «+»', () => {
+    const { el } = crear([caso('a')]);
+    const quitar = el.querySelector<HTMLButtonElement>('app-boton-icono button')!;
+    expect(quitar.getAttribute('aria-label')).toBe('Quitar caso 1');
+    expect(quitar.getAttribute('title')).toBe('Quitar caso 1');
+    expect(quitar.classList.contains('peligro')).toBe(true);
+    expect(quitar.textContent!.trim()).toBe('');
+    const agregar = el.querySelector<HTMLButtonElement>('button.agregar-caso')!;
+    expect(agregar.firstElementChild!.tagName).toBe('APP-ICONO');
+    expect(agregar.textContent!.trim()).toBe('Agregar caso');
   });
 
   it('quitar fila emite la lista sin ese caso', () => {
     const { el, emitidos, filas, f } = crear([caso('a'), caso('b'), caso('c')]);
-    el.querySelectorAll<HTMLButtonElement>('button.quitar-caso')[1].click();
+    el.querySelectorAll<HTMLButtonElement>('button[aria-label^="Quitar caso"]')[1].click();
     f.detectChanges();
     expect(emitidos.at(-1)!.map((c) => c.clave)).toEqual(['a', 'c']);
     expect(filas()).toHaveLength(2);

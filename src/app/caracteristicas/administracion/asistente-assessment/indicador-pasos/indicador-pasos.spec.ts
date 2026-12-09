@@ -44,4 +44,12 @@ describe('IndicadorPasos', () => {
     expect(el.querySelectorAll('button').length).toBe(0);
     expect(items()[1].querySelector('button')).toBeNull();
   });
+
+  it('repite el nombre del paso actual debajo (para móvil, donde cada paso es solo su círculo)', () => {
+    const { el } = crear(2);
+    const actual = el.querySelector('.nombre-actual')!;
+    expect(actual.textContent!.trim()).toBe('Preguntas');
+    expect(actual.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelectorAll('li .texto')).toHaveLength(3);
+  });
 });

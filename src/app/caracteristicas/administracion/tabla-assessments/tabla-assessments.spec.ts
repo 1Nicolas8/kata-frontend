@@ -49,4 +49,9 @@ describe('TablaAssessments', () => {
     expect(acciones[1].getAttribute('href')).toBe('/administracion/assessments/a2#asignacion');
     expect(acciones[0].getAttribute('aria-label')).toBe('Asignar el assessment Algoritmos');
   });
+
+  it('cada celda lleva su etiqueta (data-label) para mostrarse como tarjeta en móvil', () => {
+    const etiquetas = [...crear().querySelectorAll('tbody tr')[0].querySelectorAll('td')].map((td) => td.getAttribute('data-label'));
+    expect(etiquetas).toEqual(['Nombre', 'Tiempo límite', 'Preguntas', 'Estado', 'Avance', 'Acciones']);
+  });
 });

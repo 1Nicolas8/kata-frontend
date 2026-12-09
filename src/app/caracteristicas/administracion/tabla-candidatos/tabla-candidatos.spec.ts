@@ -20,4 +20,12 @@ describe('TablaCandidatos', () => {
     expect(filas[0].textContent).toContain('2026');
     expect(filas[1].textContent).toContain('Inactivo');
   });
+
+  it('cada celda lleva su etiqueta (data-label) para mostrarse como tarjeta en móvil', () => {
+    const f = TestBed.createComponent(TablaCandidatos);
+    f.componentRef.setInput('candidatos', [{ id: '1', nombre: 'Ana', correo: 'a@e.com', activo: true, fechaCreacion: '2026-12-08T15:00:00Z' }]);
+    f.detectChanges();
+    const etiquetas = [...(f.nativeElement as HTMLElement).querySelectorAll('tbody td')].map((td) => td.getAttribute('data-label'));
+    expect(etiquetas).toEqual(['Nombre', 'Correo electrónico', 'Estado', 'Fecha de creación']);
+  });
 });

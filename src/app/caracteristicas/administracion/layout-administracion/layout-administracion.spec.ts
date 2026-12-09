@@ -146,4 +146,115 @@ describe('LayoutAdministracion', () => {
       expect(lateral(el).classList.contains('comprimida')).toBe(true);
     });
   });
+
+  describe('menú móvil', () => {
+    afterEach(() => {
+      localStorage.clear();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+    const hamburguesa = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('button.hamburguesa')!;
+    const panel = (el: HTMLElement) => el.querySelector('aside')!;
+
+    it('la barra superior tiene la «K», el botón de menú y el menú de usuario', () => {
+      const { el } = crear();
+      const barra = el.querySelector('header.barra-superior')!;
+      expect(barra.querySelector('.logotipo-movil')!.textContent!.trim()).toBe('K');
+      expect(barra.querySelector('button.hamburguesa')).not.toBeNull();
+      expect(barra.querySelector('app-menu-usuario')).not.toBeNull();
+    });
+
+    it('el botón de menú anuncia su estado y abre y cierra el panel', async () => {
+      const { f, el } = crear(360);
+      expect(hamburguesa(el).getAttribute('aria-expanded')).toBe('false');
+      expect(hamburguesa(el).getAttribute('aria-controls')).toBe(panel(el).id);
+      expect(el.querySelector('.fondo')).toBeNull();
+      hamburguesa(el).click();
+      f.detectChanges();
+      expect(hamburguesa(el).getAttribute('aria-expanded')).toBe('true');
+      expect(panel(el).classList.contains('abierto')).toBe(true);
+      expect(el.querySelector('.fondo')).not.toBeNull();
+      hamburguesa(el).click();
+      f.detectChanges();
+      expect(panel(el).classList.contains('abierto')).toBe(false);
+    });
+
+    it('al abrir lleva el foco al primer enlace del panel', async () => {
+      const { f, el } = crear(360);
+      document.body.appendChild(el);
+      hamburguesa(el).click();
+      f.detectChanges();
+      await f.whenStable();
+      expect(document.activeElement).toBe(el.querySelector('nav a'));
+      el.remove();
+    });
+
+    it('Escape cierra el panel y devuelve el foco al botón de menú', async () => {
+      const { f, el } = crear(360);
+      document.body.appendChild(el);
+      hamburguesa(el).click();
+      f.detectChanges();
+      await f.whenStable();
+      const enfocar = vi.spyOn(hamburguesa(el), 'focus');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      f.detectChanges();
+      await f.whenStable();
+      expect(panel(el).classList.contains('abierto')).toBe(false);
+      expect(hamburguesa(el).getAttribute('aria-expanded')).toBe('false');
+      expect(enfocar).toHaveBeenCalled();
+      el.remove();
+    });
+
+    it('tocar fuera (el fondo atenuado) cierra el panel', () => {
+      const { f, el } = crear(360);
+      hamburguesa(el).click();
+      f.detectChanges();
+      el.querySelector<HTMLElement>('.fondo')!.click();
+      f.detectChanges();
+      expect(panel(el).classList.contains('abierto')).toBe(false);
+      expect(el.querySelector('.fondo')).toBeNull();
+    });
+
+    it('el menú de usuario de la barra superior permite cerrar sesión', () => {
+      const { f, el, sesion, navegar } = crear(360);
+      el.querySelector<HTMLButtonElement>('header .disparador')!.click();
+      f.detectChanges();
+      el.querySelector<HTMLButtonElement>('header [role="menuitem"]')!.click();
+      expect(sesion.estaAutenticado()).toBe(false);
+      expect(navegar).toHaveBeenCalledWith('/inicio-sesion');
+    });
+
+    it('el menú de usuario de la barra lateral también permite cerrar sesión', () => {
+      const { f, el, sesion } = crear();
+      el.querySelector<HTMLButtonElement>('aside .disparador')!.click();
+      f.detectChanges();
+      el.querySelector<HTMLButtonElement>('aside [role="menuitem"]')!.click();
+      expect(sesion.estaAutenticado()).toBe(false);
+    });
+
+    it('Escape con el panel cerrado no hace nada', () => {
+      const { f, el } = crear(360);
+      const enfocar = vi.spyOn(hamburguesa(el), 'focus');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      f.detectChanges();
+      expect(enfocar).not.toHaveBeenCalled();
+      expect(hamburguesa(el).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('sin usuario en la sesión las barras se muestran sin nombre', () => {
+      const { f, el, sesion } = crear(360);
+      sesion.cerrar();
+      f.detectChanges();
+      expect(el.querySelector('.usuario-movil .avatar')!.textContent!.trim()).toBe('');
+    });
+
+    it('navegar a una opción cierra el panel', () => {
+      const { f, el } = crear(360);
+      hamburguesa(el).click();
+      f.detectChanges();
+      el.querySelector<HTMLAnchorElement>('nav a')!.click();
+      f.detectChanges();
+      expect(panel(el).classList.contains('abierto')).toBe(false);
+    });
+  });
 });

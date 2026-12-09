@@ -11,3 +11,12 @@ describe('Icono', () => {
     expect(svg.querySelectorAll('path').length).toBeGreaterThan(0);
   });
 });
+
+describe('Icono: trazos de acciones', () => {
+  it.each(['flechaArriba', 'flechaAbajo', 'duplicar', 'papelera', 'menu', 'cerrar'] as const)('dibuja %s', (nombre) => {
+    const f = TestBed.createComponent(Icono);
+    f.componentRef.setInput('nombre', nombre);
+    f.detectChanges();
+    expect(f.nativeElement.querySelectorAll('svg path').length).toBeGreaterThan(0);
+  });
+});

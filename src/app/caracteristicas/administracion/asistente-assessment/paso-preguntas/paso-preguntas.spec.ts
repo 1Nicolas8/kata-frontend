@@ -98,7 +98,7 @@ describe('PasoPreguntas', () => {
     const llena = Array.from({ length: MAXIMO_PREGUNTAS }, (_, i) => completa(`P${i}`));
     const { boton, el } = crear(llena);
     expect(boton('Agregar pregunta').disabled).toBe(true);
-    expect(el.querySelector<HTMLButtonElement>('button.duplicar')!.disabled).toBe(true);
+    expect(el.querySelector<HTMLButtonElement>('button[aria-label^="Duplicar pregunta"]')!.disabled).toBe(true);
     expect(el.textContent).toContain('Máximo 50 preguntas por assessment.');
   });
 
@@ -106,8 +106,8 @@ describe('PasoPreguntas', () => {
     const a = completa('A');
     const b = completa('B');
     const { items, estado } = crear([a, b]);
-    expect(items()[0].querySelector('button.duplicar')!.getAttribute('aria-label')).toBe('Duplicar pregunta 1');
-    items()[0].querySelector<HTMLButtonElement>('button.duplicar')!.click();
+    expect(items()[0].querySelector('button[aria-label^="Duplicar pregunta"]')!.getAttribute('aria-label')).toBe('Duplicar pregunta 1');
+    items()[0].querySelector<HTMLButtonElement>('button[aria-label^="Duplicar pregunta"]')!.click();
     expect(estado.lista.map((p) => p.titulo)).toEqual(['A', 'A', 'B']);
     expect(estado.seleccion).toBe(estado.lista[1].clave);
     expect(estado.lista[1].clave).not.toBe(a.clave);
@@ -118,19 +118,38 @@ describe('PasoPreguntas', () => {
     const b = completa('B');
     const c = completa('C');
     const { items, estado } = crear([a, b, c], b.clave);
-    expect(items()[0].querySelector<HTMLButtonElement>('button.subir')!.disabled).toBe(true);
-    expect(items()[2].querySelector<HTMLButtonElement>('button.bajar')!.disabled).toBe(true);
-    expect(items()[1].querySelector('button.subir')!.getAttribute('aria-label')).toBe('Subir pregunta 2');
-    items()[1].querySelector<HTMLButtonElement>('button.subir')!.click();
+    expect(items()[0].querySelector<HTMLButtonElement>('button[aria-label^="Subir pregunta"]')!.disabled).toBe(true);
+    expect(items()[2].querySelector<HTMLButtonElement>('button[aria-label^="Bajar pregunta"]')!.disabled).toBe(true);
+    expect(items()[1].querySelector('button[aria-label^="Subir pregunta"]')!.getAttribute('aria-label')).toBe('Subir pregunta 2');
+    items()[1].querySelector<HTMLButtonElement>('button[aria-label^="Subir pregunta"]')!.click();
     expect(estado.lista.map((p) => p.titulo)).toEqual(['B', 'A', 'C']);
-    items()[1].querySelector<HTMLButtonElement>('button.bajar')!.click();
+    items()[1].querySelector<HTMLButtonElement>('button[aria-label^="Bajar pregunta"]')!.click();
     expect(estado.lista.map((p) => p.titulo)).toEqual(['B', 'C', 'A']);
     expect(items()[0].querySelector('button.seleccionar')!.getAttribute('aria-current')).toBe('true');
   });
 
+  it('las acciones de cada pregunta son botones de icono agrupados junto al título, sin texto visible', () => {
+    const { items } = crear([completa('A')]);
+    const barra = items()[0].querySelector('.acciones')!;
+    const botones = [...barra.querySelectorAll<HTMLButtonElement>('app-boton-icono button')];
+    expect(botones.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Subir pregunta 1', 'Bajar pregunta 1', 'Duplicar pregunta 1', 'Eliminar pregunta 1',
+    ]);
+    expect(botones.map((b) => b.getAttribute('title'))).toEqual(botones.map((b) => b.getAttribute('aria-label')));
+    expect(botones.every((b) => b.textContent!.trim() === '')).toBe(true);
+    expect(botones[3].classList.contains('peligro')).toBe(true);
+    expect(items()[0].querySelector('button.seleccionar')!.nextElementSibling).toBe(barra);
+  });
+
+  it('«Agregar pregunta» conserva el texto y lleva un icono «+» al inicio', () => {
+    const { boton } = crear([]);
+    const agregar = boton('Agregar pregunta');
+    expect(agregar.firstElementChild!.tagName).toBe('APP-ICONO');
+  });
+
   describe('eliminar con confirmación', () => {
     const abrirDialogo = (c: ReturnType<typeof crear>, indice: number) => {
-      c.items()[indice].querySelector<HTMLButtonElement>('button.eliminar')!.click();
+      c.items()[indice].querySelector<HTMLButtonElement>('button[aria-label^="Eliminar pregunta"]')!.click();
       c.f.detectChanges();
     };
     const botonDialogo = (c: ReturnType<typeof crear>, texto: string) =>
@@ -138,7 +157,7 @@ describe('PasoPreguntas', () => {
 
     it('pide confirmación con el número y título, y no elimina hasta confirmar', () => {
       const c = crear([completa('A'), completa('B')]);
-      expect(c.items()[1].querySelector('button.eliminar')!.getAttribute('aria-label')).toBe('Eliminar pregunta 2');
+      expect(c.items()[1].querySelector('button[aria-label^="Eliminar pregunta"]')!.getAttribute('aria-label')).toBe('Eliminar pregunta 2');
       abrirDialogo(c, 1);
       const dialogo = c.el.querySelector('[role="dialog"]')!;
       expect(dialogo.textContent).toContain('Eliminar pregunta 2');
