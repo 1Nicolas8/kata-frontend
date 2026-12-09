@@ -15,6 +15,11 @@ export const rutasPresentacion: Routes = [
           import('./pagina-asignaciones/pagina-asignaciones').then((m) => m.PaginaAsignaciones),
       },
       {
+        path: ':idAsignacion/resultados',
+        loadComponent: () =>
+          import('./pagina-resultados/pagina-resultados').then((m) => m.PaginaResultados),
+      },
+      {
         path: ':idAsignacion',
         // Monaco solo se descarga al abrir la resolución: el cargador real lo importa de forma dinámica.
         providers: [{ provide: CargadorEditor, useClass: CargadorEditorMonaco }],

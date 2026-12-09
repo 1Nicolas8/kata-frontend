@@ -25,6 +25,10 @@ import { Asignacion } from '../modelos';
             </app-boton>
           } @else if (asignacion.estado === 'En curso') {
             <app-boton [deshabilitado]="iniciando() !== null" (click)="continuar.emit(asignacion.id)">Continuar</app-boton>
+          } @else {
+            <app-boton variante="secundario" [deshabilitado]="iniciando() !== null" (click)="verResultados.emit(asignacion.id)">
+              Ver resultados
+            </app-boton>
           }
         </article>
       }
@@ -42,7 +46,7 @@ import { Asignacion } from '../modelos';
       flex: none; padding: 2px var(--espacio-3); border-radius: 999px; font-size: 0.8rem; font-weight: 600;
       background: var(--color-marino-50); color: var(--color-marino-800);
     }
-    .estado[data-estado='En curso'] { background: #fff4d1; color: #7a5600; }
+    .estado[data-estado='En curso'] { background: var(--color-estado-curso-fondo); color: var(--color-estado-curso-texto); }
     .estado[data-estado='Finalizada'] { background: var(--color-exito-fondo); color: var(--color-exito); }
     .descripcion { color: var(--color-texto-suave); }
     .datos { display: flex; gap: var(--espacio-4); font-size: 0.9rem; color: var(--color-texto-suave); }
@@ -54,6 +58,7 @@ export class ListaAsignaciones {
   readonly iniciando = input<string | null>(null);
   readonly iniciar = output<string>();
   readonly continuar = output<string>();
+  readonly verResultados = output<string>();
 
   protected pedirInicio(id: string): void {
     if (this.iniciando() === null) this.iniciar.emit(id);

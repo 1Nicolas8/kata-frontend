@@ -1,0 +1,112 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Aviso } from '../../../compartido/aviso/aviso';
+import { Boton } from '../../../compartido/boton/boton';
+import { formatearTiempo } from '../../../compartido/cronometro/cronometro';
+import { traducirError } from '../../../nucleo/traductor-errores';
+import { ResultadosAssessment } from '../modelos';
+import { PresentacionServicio } from '../presentacion.servicio';
+
+@Component({
+  selector: 'app-pagina-resultados',
+  imports: [Aviso, Boton, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (resultados(); as datos) {
+      <h1>Resultados: {{ datos.nombre }}</h1>
+    } @else {
+      <h1>Resultados</h1>
+    }
+    @if (cargando()) {
+      <p role="status" class="tenue">Cargando…</p>
+    }
+    <app-aviso [mensaje]="error()" />
+    @if (puedeVolverALaEvaluacion()) {
+      <p><a [routerLink]="['/presentacion', idAsignacion]">Volver a la evaluación</a></p>
+    }
+    @if (resultados(); as datos) {
+      <dl class="resumen">
+        <div><dt>Puntaje obtenido</dt><dd>{{ datos.puntajeObtenido }} / {{ datos.puntajeMaximo }}</dd></div>
+        <div><dt>Preguntas correctas</dt><dd>{{ datos.preguntasCorrectas }}</dd></div>
+        <div><dt>Preguntas incorrectas</dt><dd>{{ datos.preguntasIncorrectas }}</dd></div>
+        <div><dt>Tiempo consumido</dt><dd>{{ tiempo(datos.tiempoConsumidoSegundos) }}</dd></div>
+      </dl>
+      <div class="tabla">
+        <table>
+          <caption>Detalle por pregunta</caption>
+          <thead>
+            <tr>
+              <th scope="col">Pregunta</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Correcta</th>
+              <th scope="col">Casos exitosos</th>
+              <th scope="col">Porcentaje</th>
+              <th scope="col">Puntaje</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (pregunta of datos.preguntas; track pregunta.id) {
+              <tr>
+                <th scope="row">{{ pregunta.orden }}. {{ pregunta.titulo }}</th>
+                <td>{{ pregunta.estado }}</td>
+                <td>{{ pregunta.correcta ? 'Sí' : 'No' }}</td>
+                <td>{{ pregunta.casosExitosos }} / {{ pregunta.casosTotales }}</td>
+                <td>{{ pregunta.porcentajeCasosExitosos }} %</td>
+                <td>{{ pregunta.puntajeObtenido }} / {{ pregunta.puntaje }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="acciones">
+      <app-boton variante="secundario" (click)="volverAlListado()">Volver a mis evaluaciones</app-boton>
+    </div>
+  `,
+  styles: `
+    :host { display: grid; gap: var(--espacio-5); align-content: start; }
+    h1 { font-size: 1.75rem; }
+    .tenue { color: var(--color-texto-suave); }
+    .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--espacio-4); margin: 0; }
+    .resumen div { padding: var(--espacio-4); background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
+    dt { font-size: 0.85rem; color: var(--color-texto-suave); }
+    dd { margin: var(--espacio-1) 0 0; font-size: 1.5rem; font-weight: 700; color: var(--color-marino-800); font-variant-numeric: tabular-nums; }
+    .tabla { overflow-x: auto; background: var(--color-superficie); border-radius: var(--radio-lg); box-shadow: var(--sombra-tarjeta); }
+    table { width: 100%; border-collapse: collapse; }
+    caption { padding: var(--espacio-4); text-align: left; font-weight: 700; }
+    th, td { padding: var(--espacio-3) var(--espacio-4); text-align: left; border-top: 1px solid var(--color-borde-suave); }
+    thead th { font-size: 0.85rem; color: var(--color-texto-suave); }
+    tbody th { font-weight: 600; }
+    a { color: var(--color-marino-700); font-weight: 600; }
+  `,
+})
+export class PaginaResultados {
+  private readonly servicio = inject(PresentacionServicio);
+  private readonly router = inject(Router);
+  protected readonly idAsignacion = inject(ActivatedRoute).snapshot.paramMap.get('idAsignacion') ?? '';
+
+  protected readonly resultados = signal<ResultadosAssessment | null>(null);
+  protected readonly cargando = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly puedeVolverALaEvaluacion = signal(false);
+  protected readonly tiempo = formatearTiempo;
+
+  constructor() {
+    this.servicio.obtenerResultados(this.idAsignacion).subscribe({
+      next: (datos) => {
+        this.resultados.set(datos);
+        this.cargando.set(false);
+      },
+      error: (e: unknown) => {
+        const traducido = traducirError(e);
+        this.error.set(traducido.mensaje);
+        this.puedeVolverALaEvaluacion.set(traducido.codigo === 'ASSESSMENT_NO_FINALIZADO');
+        this.cargando.set(false);
+      },
+    });
+  }
+
+  protected volverAlListado(): void {
+    void this.router.navigate(['/presentacion']);
+  }
+}

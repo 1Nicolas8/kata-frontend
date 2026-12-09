@@ -25,6 +25,7 @@ const MENSAJE_SIN_ASIGNACIONES = 'No tienes evaluaciones asignadas.';
           [iniciando]="iniciando()"
           (iniciar)="iniciar($event)"
           (continuar)="abrir($event)"
+          (verResultados)="verResultados($event)"
         />
       } @else {
         <p class="vacio">{{ mensajeVacio() }}</p>
@@ -70,6 +71,10 @@ export class PaginaAsignaciones {
 
   protected abrir(id: string): void {
     void this.router.navigate(['/presentacion', id]);
+  }
+
+  protected verResultados(id: string): void {
+    void this.router.navigate(['/presentacion', id, 'resultados']);
   }
 
   private cargar(): void {
