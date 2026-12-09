@@ -65,4 +65,14 @@ describe('CampoTexto', () => {
     f.changeDetectorRef.detectChanges();
     expect(el.querySelector('button.alternar')).toBeNull();
   });
+
+  it('permite indicar el modo de entrada del teclado', () => {
+    const f = TestBed.createComponent(CampoTexto);
+    f.componentRef.setInput('etiqueta', 'Tiempo');
+    f.componentRef.setInput('identificador', 'tiempo');
+    f.componentRef.setInput('control', new FormControl('', { nonNullable: true }));
+    f.componentRef.setInput('modoEntrada', 'numeric');
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('input').getAttribute('inputmode')).toBe('numeric');
+  });
 });

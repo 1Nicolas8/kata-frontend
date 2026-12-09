@@ -44,4 +44,65 @@ describe('traducirError', () => {
   it('un valor que no es HttpErrorResponse produce el mensaje genérico', () => {
     expect(traducirError(new Error('x')).mensaje).toBe('Ocurrió un error inesperado.');
   });
+
+  it('HU-R1-004 · Valores numéricos inválidos: un mensaje con el rango real por cada campo', () => {
+    const r = traducirError(
+      http(400, { codigo: 'VALORES_NUMERICOS_INVALIDOS', mensaje: 'x', campos: ['tiempoLimiteMin', 'cantidadPreguntas', 'puntaje'] }),
+    );
+    expect(r.campos).toEqual({
+      tiempoLimiteMin: 'Ingresa un número entero entre 1 y 600.',
+      cantidadPreguntas: 'Ingresa un número entero entre 1 y 50.',
+      puntaje: 'Ingresa un número entero entre 1 y 32767.',
+    });
+  });
+
+  it('un campo numérico desconocido recibe un mensaje general de entero positivo', () => {
+    const r = traducirError(http(400, { codigo: 'VALORES_NUMERICOS_INVALIDOS', mensaje: 'x', campos: ['otro'] }));
+    expect(r.campos).toEqual({ otro: 'Ingresa un número entero mayor que cero.' });
+  });
+
+  it('nombre y título demasiado largos se asocian a su campo con mensaje traducido', () => {
+    const n = traducirError(http(400, { codigo: 'NOMBRE_INVALIDO', mensaje: 'crudo' }));
+    expect(n.campos).toEqual({ nombre: 'El nombre no puede superar los 150 caracteres.' });
+    const t = traducirError(http(400, { codigo: 'TITULO_INVALIDO', mensaje: 'crudo' }));
+    expect(t.campos).toEqual({ titulo: 'El título no puede superar los 150 caracteres.' });
+  });
+
+  it('HU-R1-005 · Lenguaje no permitido: se asocia al campo lenguajes', () => {
+    const r = traducirError(http(400, { codigo: 'LENGUAJE_NO_PERMITIDO', mensaje: 'crudo' }));
+    expect(r.campos).toEqual({ lenguajes: 'Alguno de los lenguajes seleccionados no está soportado.' });
+  });
+
+  it('HU-R1-005 · Límite de preguntas: aviso traducido sin campos', () => {
+    const r = traducirError(http(409, { codigo: 'LIMITE_PREGUNTAS_ALCANZADO', mensaje: 'ya alcanzó (3)' }));
+    expect(r.mensaje).toBe('El assessment ya alcanzó la cantidad de preguntas definida.');
+    expect(r.campos).toEqual({});
+  });
+
+  it('HU-R1-007 · Asignación duplicada: aviso traducido', () => {
+    const r = traducirError(http(409, { codigo: 'ASIGNACION_DUPLICADA', mensaje: 'crudo' }));
+    expect(r.mensaje).toBe('El assessment ya está asignado a alguno de los candidatos seleccionados.');
+  });
+
+  it('HU-R1-007 · Assessment incompleto: conserva la lista de faltantes', () => {
+    const r = traducirError(
+      http(409, { codigo: 'ASSESSMENT_INCOMPLETO', mensaje: 'crudo', faltantes: ['La pregunta 1 no tiene casos de prueba ocultos.'] }),
+    );
+    expect(r.mensaje).toBe('El assessment está incompleto y no puede asignarse.');
+    expect(r.faltantes).toEqual(['La pregunta 1 no tiene casos de prueba ocultos.']);
+  });
+
+  it('sin faltantes en el cuerpo la lista queda vacía', () => {
+    expect(traducirError(http(409, { codigo: 'ASSESSMENT_INCOMPLETO', mensaje: 'm' })).faltantes).toEqual([]);
+    expect(traducirError(new Error('x')).faltantes).toEqual([]);
+  });
+
+  it.each([
+    ['ASSESSMENT_NO_ENCONTRADO', 'El assessment indicado no existe.'],
+    ['PREGUNTA_NO_ENCONTRADA', 'La pregunta indicada no existe.'],
+    ['CANDIDATO_NO_ENCONTRADO', 'Alguno de los candidatos seleccionados no existe.'],
+    ['IDENTIFICADOR_INVALIDO', 'El identificador indicado no es válido.'],
+  ])('%s se traduce a un mensaje comprensible', (codigo, mensaje) => {
+    expect(traducirError(http(404, { codigo, mensaje: 'crudo' })).mensaje).toBe(mensaje);
+  });
 });

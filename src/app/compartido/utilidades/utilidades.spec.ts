@@ -1,4 +1,4 @@
-import { esCorreoValido } from './validaciones';
+import { esCorreoValido, esEnteroEnRango } from './validaciones';
 import { iniciales, primerNombre, saludoSegunHora } from './texto';
 
 describe('esCorreoValido', () => {
@@ -25,4 +25,11 @@ describe('texto', () => {
     expect(primerNombre('Juan Pérez')).toBe('Juan');
     expect(primerNombre('')).toBe('');
   });
+});
+
+describe('esEnteroEnRango', () => {
+  it.each(['1', '60', '600', ' 25 '])('acepta "%s" entre 1 y 600', (t) => expect(esEnteroEnRango(t, 1, 600)).toBe(true));
+  it.each(['', '0', '-3', '601', '1.5', 'abc', '1e2', '12a', '+5'])('rechaza "%s" entre 1 y 600', (t) =>
+    expect(esEnteroEnRango(t, 1, 600)).toBe(false),
+  );
 });
